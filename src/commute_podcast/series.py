@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import html
 import json
@@ -36,6 +37,19 @@ def _get(client: Any, settings: HostingSettings, key: str) -> tuple[bytes, str] 
         if error.response.get("Error", {}).get("Code") in {"NoSuchKey", "404", "NotFound"}:
             return None
         raise
+
+
+def _find(client: Any, settings: HostingSettings, key: str) -> tuple[bytes, str] | None:
+    """Distinguish missing objects with a prefix-scoped ListBucket policy."""
+    exact = f"{settings.prefix}/{key}"
+    prefix = exact.rsplit("/", 1)[0] + "/" if "/episodes/" in key else exact
+    pages = client.get_paginator("list_objects_v2").paginate(Bucket=settings.bucket, Prefix=prefix)
+    if any(item["Key"] == exact for page in pages for item in page.get("Contents", [])):
+        result = _get(client, settings, key)
+        if result is None:
+            raise SeriesError("Private catalog item disappeared during read.")
+        return result
+    return None
 
 
 def _put_once(client: Any, settings: HostingSettings, key: str, data: bytes, kind: str) -> None:
@@ -140,7 +154,7 @@ def stage_series(
                 record["transcript"] = name.removesuffix(".html")
                 transcript_data = (folder / name).read_bytes()
         encoded = json.dumps(record, sort_keys=True).encode()
-        existing = _get(client, state, descriptor)
+        existing = _find(client, state, descriptor)
         if existing is not None and existing[0] != encoded:
             raise SeriesError("Episode already staged with different content or release metadata.")
         _put_once(client, hosting, f"media/{record['audio']}.mp3", content, "audio/mpeg")
@@ -203,6 +217,7 @@ def render_series(records: list[dict], show: ShowConfig, hosting: HostingSetting
                 raise SeriesError("Invalid staged media hash.")
         item = ET.SubElement(channel, "item")
         ET.SubElement(item, "title").text = record["title"]
+        ET.SubElement(item, MANAGED).text = "true"
         description = ET.SubElement(item, "description")
         description.text = record["title"]
         identity = f"commute-podcast/{record['series']}/{record['id']}"
@@ -239,6 +254,65 @@ def render_series(records: list[dict], show: ShowConfig, hosting: HostingSetting
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
+MANAGED = "{urn:commute-podcast:series:1}managed"
+
+
+def _retain_existing(previous: ET.Element, new_feed: bytes) -> bytes:
+    """Preserve historical item XML and show metadata on the first series publication."""
+    candidate = ET.fromstring(new_feed)
+    old_channel = previous.find("channel")
+    new_channel = candidate.find("channel")
+    if old_channel is None or new_channel is None or previous.tag != "rss":
+        raise SeriesError("Existing RSS is invalid; refusing to replace it.")
+    marker = f"{{{PODCAST}}}guid"
+    old_marker = old_channel.findtext(marker)
+    new_marker = new_channel.findtext(marker)
+    if old_marker not in {None, new_marker}:
+        raise SeriesError("Existing feed belongs to another series; review the series ID.")
+    new_items = {item.findtext("guid"): item for item in new_channel.findall("item")}
+    old_items = old_channel.findall("item")
+    old_ids = [item.findtext("guid") for item in old_items]
+    if not all(old_ids) or len(old_ids) != len(set(old_ids)):
+        raise SeriesError("Existing RSS has missing or duplicate GUIDs; review before publishing.")
+    # An earlier same-series feed lacks per-item markers. Fail closed if its catalog is incomplete.
+    marked = [item for item in old_items if item.findtext(MANAGED) == "true"]
+    managed = marked or (old_items if old_marker == new_marker else [])
+    if any(item.findtext("guid") not in new_items for item in managed):
+        raise SeriesError("Catalog would remove a published series episode; restore state.")
+    old_enclosures = {
+        node.get("url"): item.findtext("guid")
+        for item in old_items
+        if (node := item.find("enclosure")) is not None
+    }
+    old_titles = {item.findtext("title"): item.findtext("guid") for item in old_items}
+    for guid, item in new_items.items():
+        enclosure = item.find("enclosure")
+        if enclosure is None:
+            raise SeriesError("New episode has no enclosure.")
+        prior_guid = old_enclosures.get(enclosure.get("url")) or old_titles.get(
+            item.findtext("title")
+        )
+        if prior_guid is not None and prior_guid != guid:
+            raise SeriesError("Recording is already published under another GUID.")
+    # Keep existing RSS bytes on a no-op; only rewrite when there is a real addition.
+    unseen = [item for guid, item in new_items.items() if guid not in old_ids]
+    if not unseen:
+        return ET.tostring(previous, encoding="utf-8", xml_declaration=True)
+    merged = copy.deepcopy(previous)
+    channel = merged.find("channel")
+    assert channel is not None
+    if old_marker is None:
+        ET.SubElement(channel, marker).text = new_marker
+    # Mark historical same-series items when transitioning from the original publisher.
+    for item in channel.findall("item"):
+        if item.findtext("guid") in new_items and item.find(MANAGED) is None:
+            ET.SubElement(item, MANAGED).text = "true"
+    slot = next((i for i, child in enumerate(channel) if child.tag == "item"), len(channel))
+    for index, item in enumerate(unseen):
+        channel.insert(slot + index, item)
+    return ET.tostring(merged, encoding="utf-8", xml_declaration=True)
+
+
 def publish_series(
     series: str,
     show: ShowConfig,
@@ -263,15 +337,7 @@ def publish_series(
         return result
     feed = render_series(due, show, hosting)
     if previous:
-        current_root = ET.fromstring(feed)
-        marker = f"channel/{{{PODCAST}}}guid"
-        if previous_root.findtext(marker) not in {None, current_root.findtext(marker)}:
-            raise SeriesError("Existing feed belongs to another series; review the series ID.")
-        if previous_root.findtext(marker) == current_root.findtext(marker):
-            old_ids = {node.text for node in previous_root.findall("channel/item/guid")}
-            new_ids = {node.text for node in current_root.findall("channel/item/guid")}
-            if not old_ids <= new_ids:
-                raise SeriesError("Catalog would remove a published series episode; restore state.")
+        feed = _retain_existing(previous_root, feed)
     for record in due:
         media = client.head_object(
             Bucket=hosting.bucket,
@@ -284,7 +350,13 @@ def publish_series(
                 Bucket=hosting.bucket,
                 Key=f"{hosting.prefix}/media/transcripts/{record['transcript']}.html",
             )
-    if check or (previous and previous[0] == feed):
+    if check or (
+        previous
+        and (
+            previous[0] == feed
+            or feed == ET.tostring(previous_root, encoding="utf-8", xml_declaration=True)
+        )
+    ):
         return result
     if previous:
         digest = hashlib.sha256(previous[0]).hexdigest()

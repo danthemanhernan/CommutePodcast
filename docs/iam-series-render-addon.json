@@ -1,0 +1,40 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListOnlySelectedIntakeAndJobKeys",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::YOUR-STATE-BUCKET",
+      "Condition": {"StringLike": {"s3:prefix": [
+        "YOUR-STATE-PREFIX/series/new-series/inbox/*",
+        "YOUR-STATE-PREFIX/series/new-series/episodes/*",
+        "YOUR-STATE-PREFIX/series/new-series/narration/*"
+      ]}}
+    },
+    {
+      "Sid": "ReadVerifiedIntake",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::YOUR-STATE-BUCKET/YOUR-STATE-PREFIX/series/new-series/inbox/*",
+        "arn:aws:s3:::YOUR-STATE-BUCKET/YOUR-STATE-PREFIX/series/new-series/sources/*"
+      ]
+    },
+    {
+      "Sid": "PersistRenderCheckpointsAndStageDescriptor",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": [
+        "arn:aws:s3:::YOUR-STATE-BUCKET/YOUR-STATE-PREFIX/series/new-series/narration/*",
+        "arn:aws:s3:::YOUR-STATE-BUCKET/YOUR-STATE-PREFIX/series/new-series/episodes/*"
+      ]
+    },
+    {
+      "Sid": "StageImmutableMedia",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::YOUR-FEED-BUCKET/YOUR-FEED-PREFIX/media/*"
+    }
+  ]
+}
