@@ -116,9 +116,28 @@ def next_due(
                 raise SeriesError("Transcript receipt does not match its episode ID.")
             if date.fromisoformat(record.date) <= day:
                 candidates.append((record.date, record.episode_id))
-    for _, episode in sorted(candidates):
-        if _find(client, state, f"{root}/episodes/{episode}.json") is None:
-            return episode
+    # A later attachment must not conceal a lost earlier lesson. List once, so
+    # the daily check does not scan the whole catalog separately for every day.
+    staged_prefix = f"{state.prefix}/{root}/episodes/"
+    staged_pages = client.get_paginator("list_objects_v2").paginate(
+        Bucket=state.bucket, Prefix=staged_prefix
+    )
+    staged = {
+        match[1]
+        for page in staged_pages
+        for item in page.get("Contents", [])
+        if (match := re.fullmatch(r"(day-\d{3})\.json", item["Key"].removeprefix(staged_prefix)))
+    }
+    expected = next(
+        (f"day-{day:03}" for day in range(1, 121) if f"day-{day:03}" not in staged), None
+    )
+    if expected is None:
+        return None
+    due = {episode for _, episode in candidates}
+    if expected in due:
+        return expected
+    if any(episode > expected for episode in due | staged):
+        raise SeriesError(f"Transcript sequence gap: expected {expected} before a later episode.")
     return None
 
 
@@ -173,17 +192,13 @@ class CheckpointSpeech:
         )
 
 
-def render_intake(
+def check_intake(
     client: Any,
-    hosting: HostingSettings,
     state: HostingSettings,
     series: str,
     episode: str,
-    config: AppConfig,
-    *,
-    factory=OpenAITTSProvider,
-) -> dict:
-    verify_private(hosting, state)
+) -> tuple[Script, str]:
+    """Read and validate the original receipt and Markdown without speech or writes."""
     root = _root(series)
     episode = _id(episode)
     receipt = _find(client, state, f"{root}/inbox/{episode}.json")
@@ -196,6 +211,22 @@ def render_intake(
     script, narration = Script.parse(stored.filename, source[0])
     if script != stored or script.episode_id != episode:
         raise SeriesError("Transcript metadata or content hash does not match.")
+    return script, narration
+
+
+def render_intake(
+    client: Any,
+    hosting: HostingSettings,
+    state: HostingSettings,
+    series: str,
+    episode: str,
+    config: AppConfig,
+    *,
+    factory=OpenAITTSProvider,
+) -> dict:
+    verify_private(hosting, state)
+    script, narration = check_intake(client, state, series, episode)
+    root = _root(series)
     descriptor = _find(client, state, f"{root}/episodes/{episode}.json")
     if descriptor is not None:
         return {
