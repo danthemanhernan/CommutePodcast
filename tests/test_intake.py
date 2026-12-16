@@ -4,10 +4,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
-from test_series import HOST, STATE, MemoryS3, run
+from test_series import HOST, NOW, STATE, MemoryS3, run
 
 from commute_podcast.config import load_config
-from commute_podcast.intake import Script, intake_script, render_intake
+from commute_podcast.intake import Script, check_intake, intake_script, next_due, render_intake
 from commute_podcast.series import SeriesError
 
 
@@ -158,3 +158,32 @@ def test_ambiguous_speech_failure_does_not_retry(tmp_path):
     with pytest.raises(SeriesError, match="may already have been charged"):
         render()
     assert attempts == [1]
+
+
+def test_readback_is_read_only_and_rechecks_original_byte_hash(tmp_path):
+    client = MemoryS3()
+    receipt = intake_script(client, STATE, "new-series", source(tmp_path))
+    writes = len(client.writes)
+    recovered, _ = check_intake(client, STATE, "new-series", "day-001")
+    assert receipt == recovered and len(client.writes) == writes
+    key = f"state/series/new-series/sources/{receipt.sha256}.md"
+    data, kind = client.objects[key]
+    client.objects[key] = (data + b"altered", kind)
+    with pytest.raises(SeriesError, match="metadata or content hash"):
+        check_intake(client, STATE, "new-series", "day-001")
+
+
+def test_scheduler_does_not_narrate_a_later_lesson_across_a_gap(tmp_path):
+    client = MemoryS3()
+    first = source(tmp_path)
+    third = first.with_name("2026-12-13-day-003-workflow-vs-agent.md")
+    third.write_bytes(first.read_bytes().replace(b"Day 001", b"Day 003"))
+    intake_script(client, STATE, "new-series", third)
+    with pytest.raises(SeriesError, match="expected day-001"):
+        next_due(client, STATE, "new-series", now=NOW)
+
+    intake_script(client, STATE, "new-series", first)
+    assert next_due(client, STATE, "new-series", now=NOW) == "day-001"
+    client.objects["state/series/new-series/episodes/day-001.json"] = (b"{}", "application/json")
+    with pytest.raises(SeriesError, match="expected day-002"):
+        next_due(client, STATE, "new-series", now=NOW)

@@ -12,7 +12,7 @@ on:
         options: [check, render, publish]
         default: check
       episode:
-        description: Episode ID for render mode (for example, day-001)
+        description: Episode ID for render or optional read-only intake check (for example, day-001)
         type: string
         required: false
 
@@ -63,6 +63,13 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'us-west-2' }}
           mask-aws-account-id: true
+      - name: Verify exact transcript attachment without speech
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check' && inputs.episode != ''
+        env:
+          REQUESTED_EPISODE: ${{ inputs.episode }}
+        run: |
+          [[ "$REQUESTED_EPISODE" =~ ^day-[0-9]{3}$ ]] || { echo "Use an episode ID such as day-001."; exit 1; }
+          uv run commute-podcast check-intake --series "$PODCAST_SERIES_ID" --episode "$REQUESTED_EPISODE"
       - name: Read-only connection and media check
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
         run: uv run commute-podcast publish-series --series "$PODCAST_SERIES_ID"
