@@ -1,7 +1,8 @@
 # Publish the new series every morning
 
-The runnable slice is a scheduled **publisher of finished recordings**. It has no speech provider
-and needs no OpenAI secret. Script writing and first-time audio generation remain separate. New
+The publisher of finished recordings does not need a speech provider. An optional, separately
+gated [verified transcript intake and renderer](transcript-intake.md) can stage ready recordings.
+Script writing remains separate. New
 series scripts live in `content/new-series/`; the release list maps stable episode IDs to existing
 MP3s and timezone-aware release times. No generated audio goes into Git.
 
@@ -23,8 +24,7 @@ MP3s and timezone-aware release times. No generated audio goes into Git.
    conditional S3 write rejects a concurrent feed change instead of overwriting it. Workflow
    concurrency additionally serializes scheduled and manually dispatched publishers.
 
-The first publish can replace older episodes with the new series, as authorized. It does not
-remove older audio objects. Once the feed identifies this series, losing one catalog record blocks
+The first publish retains existing episodes and channel metadata. It does not remove older audio. Once the feed identifies this series, losing one catalog record blocks
 a feed update that would remove that episode. An empty queue never replaces RSS.
 
 ## One-time connection
@@ -78,7 +78,7 @@ unattended morning runs require a separately reviewed decision to remove the rev
 5. After review, dispatch mode **publish** once for the live destination. Verify the phone refreshes
    and plays Day 001. Only then set `PODCAST_DAILY_ENABLED=true`.
 
-The workflow requests 6 a.m. in `America/Los_Angeles`, including daylight-saving changes. GitHub
+The workflow requests 7:15 a.m. in `America/Los_Angeles`, including daylight-saving changes. GitHub
 Actions scheduling can be delayed, so this is not an exact delivery-time guarantee. A delayed or
 retried job includes all overdue staged episodes. It cannot publish recordings that have not been
 staged. [GitHub's scheduling syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule)
@@ -91,8 +91,7 @@ removing an entry from the local TOML does not delete the staged descriptor. Do 
 `publish`/`generate-all --publish` commands against this same feed after switching: those commands
 still rebuild from local files and do not participate in this workflow's retention guard.
 
-On upload or publication failure, retry the same command. No stage of this publisher makes speech
-requests. If an immutable recording or descriptor conflicts, stop and restore the original input;
+On upload or publication failure, retry the same command. The publish-only path makes no speech requests. If an immutable recording or descriptor conflicts, stop and restore the original input;
 do not assign another ID just to get past the error unless it is intentionally a new episode.
 If the feed changed concurrently, inspect the newer feed before retrying.
 

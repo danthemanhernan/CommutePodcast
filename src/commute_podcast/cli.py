@@ -15,6 +15,7 @@ from commute_podcast.config import ShowConfig, load_config
 from commute_podcast.diagnostics import series_failure
 from commute_podcast.episode import estimate_minutes, generate_episode
 from commute_podcast.feed import build_feed
+from commute_podcast.intake import intake_script, next_due, render_intake, verify_private
 from commute_podcast.observability import configure_logging, log_event
 from commute_podcast.providers import OpenAITTSProvider
 from commute_podcast.publishing import HostingSettings, create_s3_client, publish_feed
@@ -59,6 +60,16 @@ def _parser() -> argparse.ArgumentParser:
     series.add_argument("--series", default="new-series")
     series.add_argument("--write", action="store_true", help="Update RSS; default is read-only")
 
+    intake = subparsers.add_parser("intake-script", help="Archive original Markdown privately")
+    intake.add_argument("--series", default="new-series")
+    intake.add_argument("script", type=Path)
+    render = subparsers.add_parser("render-intake", help="Resume one verified episode")
+    render.add_argument("--series", default="new-series")
+    select = render.add_mutually_exclusive_group(required=True)
+    select.add_argument("--episode")
+    select.add_argument("--next-due", action="store_true")
+    render.add_argument("--allow-paid-tts", action="store_true")
+
     feed = subparsers.add_parser("build-feed", help="Prepare existing MP3s for Apple Podcasts")
     feed.add_argument("--source-directory", type=Path, default=Path("episodes/finished"))
     feed.add_argument("--output-directory", type=Path, default=Path("episodes/podcast-feed"))
@@ -102,6 +113,33 @@ def main() -> None:
         print(json.dumps(validate_audio(args.audio), indent=2))
         return
     config = load_config(args.config)
+    if args.command in {"intake-script", "render-intake"}:
+        from dataclasses import asdict
+
+        if args.command == "render-intake" and not args.allow_paid_tts:
+            raise SystemExit("Render requires explicit --allow-paid-tts.")
+        phase = "state_configuration"
+        try:
+            hosting = _hosting_settings()
+            state = HostingSettings.parse(
+                hosting.base_url, os.environ.get("PODCAST_STATE_S3_URI", "")
+            )
+            verify_private(hosting, state)
+            phase = "storage"
+            client = create_s3_client()
+            if args.command == "intake-script":
+                result = asdict(intake_script(client, state, args.series, args.script))
+            else:
+                episode = next_due(client, state, args.series) if args.next_due else args.episode
+                result = (
+                    render_intake(client, hosting, state, args.series, episode, config)
+                    if episode
+                    else {"status": "no_pending_transcript", "speech_requests": 0}
+                )
+        except Exception as error:
+            raise SystemExit(series_failure(error, phase)) from None
+        print(json.dumps(result, indent=2))
+        return
     if args.command in {"stage-series", "publish-series"}:
         hosting = _hosting_settings()
         correlation_id = uuid.uuid4().hex
@@ -114,9 +152,7 @@ def main() -> None:
             failure_phase = "storage"
             client = None if args.command == "stage-series" and args.dry_run else create_s3_client()
             if args.command == "stage-series":
-                result = stage_series(
-                    args.releases, hosting, state, client, dry_run=args.dry_run
-                )
+                result = stage_series(args.releases, hosting, state, client, dry_run=args.dry_run)
             else:
                 result = publish_series(
                     args.series, config.show, hosting, state, client, check=not args.write
