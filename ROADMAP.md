@@ -427,3 +427,9 @@ not complete v0.9 or v1.0. See [the runnable walkthrough](docs/daily-series-publ
 [ADR 0014](docs/decisions/0014-durable-scheduled-series-publisher.md). The learner should reproduce
 safe import/retry from clean runners and explain stable identity, immutable media, OIDC session
 permissions, and compare-and-swap publication before activation.
+
+Existing setup verified: `podcast-production` has feed/role secrets, region, a main-only branch
+policy and a required reviewer. The workflow now uses that environment and its existing secret
+names. Private-state configuration, actual AWS role assumption and unattended activation remain
+unverified; the local AWS session requires login refresh. Preserve reviewer protection through
+reviewed live acceptance before considering unattended runs.

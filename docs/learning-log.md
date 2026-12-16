@@ -314,3 +314,11 @@ in-memory S3, rendered one entry, then retried from durable state with `updated=
 those exact audio bytes passed `ffprobe` as MP3. No speech request, AWS write, hosted validation,
 or live RSS update was performed. `git check-ignore` confirmed both interview QA transcript files
 and the interview-practice script remain excluded.
+
+Environment follow-up: discovered the existing `podcast-production` environment with `main`-only
+branch policy, a required reviewer, secrets `AWS_ROLE_ARN`, `PODCAST_BASE_URL`, `PODCAST_S3_URI`,
+and variable `AWS_REGION`. Bound the publisher to that environment instead of assuming repository
+secrets. Corrected the OIDC trust template to the environment subject. The private-state secret is
+still absent. AWS policy/trust inspection through the local session could not complete because
+login refresh is required; no AWS policy changes or live publication were attempted. Required
+reviewers remain in place, so scheduled jobs cannot yet run unattended.

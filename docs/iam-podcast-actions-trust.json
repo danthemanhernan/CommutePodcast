@@ -7,7 +7,7 @@
     "Condition": {
       "StringEquals": {
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:danthemanhernan/CommutePodcast:ref:refs/heads/main"
+        "token.actions.githubusercontent.com:sub": "repo:danthemanhernan/CommutePodcast:environment:podcast-production"
       }
     }
   }]

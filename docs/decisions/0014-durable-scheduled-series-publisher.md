@@ -15,7 +15,11 @@ by isolated acceptance, a reviewed live publish, then daily activation.
 
 Stage existing validated audio once into content-addressed S3 media. Save an immutable descriptor
 per stable series/episode ID in a separate private S3 prefix, committing the descriptor after media.
-Publish due descriptors at 6 a.m. Pacific with GitHub Actions OIDC from main. Derive GUIDs from
+Publish due descriptors at 6 a.m. Pacific with GitHub Actions OIDC from main, bound to the existing
+`podcast-production` environment and its `AWS_ROLE_ARN` secret. The role's OIDC subject identifies
+the environment, while environment branch policy and the workflow guard restrict use to main.
+Preserve the environment's reviewer gate until reviewed live acceptance; unattended activation
+requires explicitly removing that gate. Derive GUIDs from
 stable IDs, retain all due series entries, reject conflicting imports, skip identical RSS, back up
 previous feeds and conditionally replace RSS using its ETag. Default the CLI and manual workflow
 to read-only checking. Keep scheduled writes gated by an explicit repository variable.

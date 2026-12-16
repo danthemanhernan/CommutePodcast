@@ -37,21 +37,29 @@ Use the existing private S3/CloudFront hosting. Set these locally in ignored `.e
   prefix. Restrict CloudFront's origin read policy to the feed/media prefix. Do not expose the
   catalog or backups through the distribution. Enable bucket versioning and retain these records.
 
-Configure GitHub repository **secrets** `PODCAST_BASE_URL`, `PODCAST_S3_URI`,
-`PODCAST_STATE_S3_URI`, and `PODCAST_AWS_ROLE_ARN` through Settings → Secrets and variables → Actions.
-Do not paste values into chat, a PR, workflow YAML, or shell command arguments. GitHub currently
-has none of these configured; the checked-in workflow alone does not connect AWS.
+The workflow uses the existing GitHub **environment** `podcast-production`. Its secrets
+`AWS_ROLE_ARN`, `PODCAST_BASE_URL`, `PODCAST_S3_URI`, and environment variable `AWS_REGION` are
+already configured. Add `PODCAST_STATE_S3_URI` as an environment secret for the private catalog and
+backups. `OPENAI_API_KEY` is also present there but this publisher never reads or exports it.
+Do not paste values into chat, a PR, workflow YAML, or shell command arguments.
 
-Create an AWS OIDC role trusting only
-`repo:danthemanhernan/CommutePodcast:ref:refs/heads/main`, with audience `sts.amazonaws.com`.
+Reuse the existing AWS OIDC role. With an environment-bound job, its trust must match
+`repo:danthemanhernan/CommutePodcast:environment:podcast-production`, with audience
+`sts.amazonaws.com`. Keep the environment's deployment branch restriction set to `main` and the
+workflow's explicit main-only guard. Repositories using GitHub's immutable OIDC subject format
+also include owner/repository IDs; match the subject format actually issued for this repository.
 Use [the trust template](iam-podcast-actions-trust.json) and
 [the permissions template](iam-series-publisher.json), replacing placeholders privately. A separate
 local staging identity needs write access to media and series descriptors. The Actions role only
 needs media reads, catalog reads, backup writes, and feed writes. It does not need TTS, IAM admin,
 object deletion, or permission to modify episode descriptors.
 
-Set repository variables `AWS_REGION` (default `us-west-2`) and optionally `PODCAST_SERIES_ID`
-(default `new-series`). Leave `PODCAST_DAILY_ENABLED` unset until acceptance succeeds.
+The existing environment supplies `AWS_REGION` (fallback `us-west-2`). Optionally set
+`PODCAST_SERIES_ID` there (default `new-series`). Keep `PODCAST_DAILY_ENABLED` as a **repository**
+variable because it is evaluated before entering the environment. Leave it unset until acceptance
+succeeds. The environment currently requires reviewer approval for every deployment, including
+read-only checks and scheduled runs. Keep that protection through the first reviewed live publish;
+unattended morning runs require a separately reviewed decision to remove the reviewer gate.
 
 ## Acceptance and activation
 
