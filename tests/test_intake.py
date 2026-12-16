@@ -1,6 +1,8 @@
+import json
 import shutil
 import subprocess
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -54,6 +56,12 @@ def test_fresh_runner_reuses_chunk_and_finished_mp3_and_preserves_legacy_rss(tmp
     intake_script(client, STATE, "new-series", path)
     calls = []
     config = load_config(Path("podcast.toml"))
+    config = replace(
+        config,
+        generation=replace(
+            config.generation, pronunciation_replacements={"episode": "originalmarker"}
+        ),
+    )
     tone = tmp_path / "fixture"
     subprocess.run(
         [
@@ -79,9 +87,9 @@ def test_fresh_runner_reuses_chunk_and_finished_mp3_and_preserves_legacy_rss(tmp
             assert "Do not speak" not in text
             destination.write_bytes(tone.read_bytes())
 
-    def render():
+    def render(settings=config):
         return render_intake(
-            client, HOST, STATE, "new-series", "day-001", config, factory=FakeSpeech
+            client, HOST, STATE, "new-series", "day-001", settings, factory=FakeSpeech
         )
 
     orig = client.put_object
@@ -94,6 +102,17 @@ def test_fresh_runner_reuses_chunk_and_finished_mp3_and_preserves_legacy_rss(tmp
     monkeypatch.setattr(client, "put_object", interrupted)
     with pytest.raises(OSError):
         render()
+    assert len(calls) == 1
+    new_config = replace(
+        config,
+        voice=replace(config.voice, model="replacement-provider-model"),
+        generation=replace(
+            config.generation,
+            pronunciation_replacements={"episode": "NEW-SETTINGS-MARKER"},
+        ),
+    )
+    with pytest.raises(SeriesError, match="Immutable episode conflict"):
+        render(new_config)
     assert len(calls) == 1
 
     def fail_stage(**kwargs):
@@ -108,7 +127,26 @@ def test_fresh_runner_reuses_chunk_and_finished_mp3_and_preserves_legacy_rss(tmp
     assert len(calls) == len(set(calls))
     before = len(calls)
     monkeypatch.setattr(client, "put_object", orig)
-    result = render()
+    profile_key = "state/series/new-series/narration/day-001/profile.json"
+    old_profile = client.objects.pop(profile_key)
+    with pytest.raises(SeriesError, match="invalid original narration profile"):
+        render(new_config)
+    profile = json.loads(old_profile[0])
+    profile["source"] = "0" * 64
+    client.objects[profile_key] = (json.dumps(profile).encode(), old_profile[1])
+    with pytest.raises(SeriesError, match="invalid original narration profile"):
+        render(new_config)
+    assert len(calls) == before
+    client.objects[profile_key] = old_profile
+
+    result = render(new_config)
+    assert client.objects[profile_key] == old_profile
+    transcripts = [
+        data for key, (data, _) in client.objects.items() if "/media/transcripts/" in key
+    ]
+    assert len(transcripts) == 1
+    assert b"originalmarker" in transcripts[0]
+    assert b"NEW-SETTINGS-MARKER" not in transcripts[0]
     assert result["reused_finished"] and result["speech_requests"] == 0
     assert result["duration"] > 0 and len(calls) == before
     assert render()["status"] == "already_staged"

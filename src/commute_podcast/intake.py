@@ -219,7 +219,35 @@ def render_intake(
     }
     profile_bytes = json.dumps(profile, sort_keys=True).encode()
     job = f"{root}/narration/{episode}"
-    _put_once(client, state, f"{job}/profile.json", profile_bytes, "application/json")
+    profile_key = f"{job}/profile.json"
+    final_key = f"{job}/finished.mp3"
+    final = _find(client, state, final_key)
+    pronunciation = config.generation.pronunciation_replacements
+    if final is None:
+        # Partials and ambiguous requests remain pinned to their original profile.
+        _put_once(client, state, profile_key, profile_bytes, "application/json")
+    else:
+        # A retired provider should not strand valid, fully rendered audio.
+        original = _find(client, state, profile_key)
+        try:
+            prior = json.loads(original[0]) if original is not None else {}
+            if (
+                not isinstance(prior, dict)
+                or type(prior.get("revision")) is not int
+                or prior["revision"] != 1
+                or prior.get("source") != script.sha256
+            ):
+                raise ValueError("missing or mismatched profile")
+            pronunciation = prior.get("pronunciation")
+            if not isinstance(pronunciation, dict) or not all(
+                isinstance(key, str) and key and isinstance(value, str)
+                for key, value in pronunciation.items()
+            ):
+                raise ValueError("invalid pronunciation settings")
+        except ValueError as exc:
+            raise SeriesError(
+                "Finished audio cannot be reused: missing or invalid original narration profile."
+            ) from exc
     provider = CheckpointSpeech(client, state, job, factory)
     with TemporaryDirectory() as directory:
         folder = Path(directory)
@@ -233,8 +261,6 @@ def render_intake(
             ),
         )
         audio = folder / f"{episode}.mp3"
-        final_key = f"{job}/finished.mp3"
-        final = _find(client, state, final_key)
         if final is None:
             generate_episode(narration, script.title, local, provider, output_slug=episode)
             _put_once(client, state, final_key, audio.read_bytes(), "audio/mpeg")
@@ -242,9 +268,7 @@ def render_intake(
             audio.write_bytes(final[0])
         duration = float(validate_audio(audio)["format"]["duration"])
         audio.with_suffix(".transcript.txt").write_text(
-            apply_pronunciation_replacements(
-                narration, config.generation.pronunciation_replacements
-            ),
+            apply_pronunciation_replacements(narration, pronunciation),
             encoding="utf-8",
         )
         release = datetime.combine(date.fromisoformat(script.date), time(6, 30), EPISODE_TIMEZONE)
