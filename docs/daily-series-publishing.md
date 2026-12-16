@@ -115,3 +115,17 @@ For a local staging identity, extend the example permissions with `s3:GetObject`
 on `YOUR-FEED-PREFIX/media/*` and `YOUR-STATE-PREFIX/series/*/episodes/*`. Keep this broader import
 permission off the daily Actions role. Templates assume state and hosting share a bucket; if you
 use separate buckets, adjust the catalog ListBucket and object resource ARNs accordingly.
+
+### Diagnose a failed read-only check
+
+Role assumption and S3 access are separate checks. A successful OIDC step proves role trust works;
+it does not prove the role can list the state catalog or read the feed. The CLI reports allowlisted
+AWS error codes and operation names without SDK messages, request URLs, bucket names, or prefixes.
+For `ListObjectsV2 / AccessDenied`, check `s3:ListBucket` on the **state bucket**, including the
+`s3:prefix` condition matching `STATE-PREFIX/series/SERIES-ID/episodes/`. For `GetObject /
+AccessDenied`, check object read permissions for the feed and catalog. A nonexistent bucket or
+region mismatch is reported separately. Do not guess the cause from the former generic message.
+
+The December 16 check successfully assumed the AWS role but failed during the read-only S3/feed
+operation. Its old error handler suppressed the underlying code, so a rerun with these diagnostics
+is necessary to identify the exact remaining configuration issue. No publish step ran.

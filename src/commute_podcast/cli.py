@@ -12,6 +12,7 @@ from commute_podcast.audio import validate_audio
 from commute_podcast.batch import generate_pending_episodes
 from commute_podcast.chunking import chunk_script
 from commute_podcast.config import ShowConfig, load_config
+from commute_podcast.diagnostics import series_failure
 from commute_podcast.episode import estimate_minutes, generate_episode
 from commute_podcast.feed import build_feed
 from commute_podcast.observability import configure_logging, log_event
@@ -105,10 +106,12 @@ def main() -> None:
         hosting = _hosting_settings()
         correlation_id = uuid.uuid4().hex
         log_event("series_operation_started", episode_id=correlation_id, phase=args.command)
+        failure_phase = "state_configuration"
         try:
             state = HostingSettings.parse(
                 hosting.base_url, os.environ.get("PODCAST_STATE_S3_URI", "")
             )
+            failure_phase = "storage"
             client = None if args.command == "stage-series" and args.dry_run else create_s3_client()
             if args.command == "stage-series":
                 result = stage_series(
@@ -118,12 +121,11 @@ def main() -> None:
                 result = publish_series(
                     args.series, config.show, hosting, state, client, check=not args.write
                 )
-        except Exception:
+        except Exception as error:
             log_event("series_operation_failed", episode_id=correlation_id, phase=args.command)
-            # SDK, XML, config and filesystem errors can contain private locations.
+            # Only allowlisted codes/operations and fixed application text may be displayed.
             raise SystemExit(
-                "Series operation failed. Check release metadata, existing recordings, "
-                "private state configuration and AWS permissions. No speech was generated."
+                series_failure(error, failure_phase) + " No speech was generated."
             ) from None
         log_event("series_operation_completed", episode_id=correlation_id, phase=args.command)
         print(json.dumps(result, indent=2))

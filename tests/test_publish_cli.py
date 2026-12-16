@@ -95,3 +95,25 @@ def test_series_error_does_not_expose_private_details(monkeypatch, capsys):
         cli.main()
     assert "private-token" not in str(error.value)
     assert "secret-prefix" not in capsys.readouterr().err
+
+
+def test_series_cli_exposes_safe_s3_failure(monkeypatch, capsys):
+    from botocore.exceptions import ClientError
+
+    configure(monkeypatch, "publish-series")
+    monkeypatch.setenv("PODCAST_STATE_S3_URI", "s3://test-bucket/state")
+    monkeypatch.setattr(cli, "create_s3_client", lambda: object())
+
+    def fail(*args, **kwargs):
+        raise ClientError({"Error": {
+            "Code": "AccessDenied", "Message": "private-bucket/subscriber-token"
+        }}, "ListObjectsV2")
+
+    monkeypatch.setattr(cli, "publish_series", fail)
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    message = str(error.value)
+    assert "ListObjectsV2" in message
+    assert "AccessDenied" in message
+    assert "No speech was generated" in message
+    assert "subscriber-token" not in message + capsys.readouterr().err
