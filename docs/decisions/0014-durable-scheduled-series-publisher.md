@@ -39,3 +39,9 @@ control. Older local publishing commands must stop writing this feed after migra
 
 The series requires automatic first-time generation from reviewed scripts. That needs its own
 persisted job/chunk state and a policy for uncertain paid-request outcomes before enabling retries.
+
+### Operational diagnostic refinement
+
+Expose only allowlisted S3 operation names and AWS error codes, with fixed remediation text.
+Keep arbitrary SDK messages, storage locations, XML/JSON content and tracebacks out of output.
+Role authentication success must not be presented as evidence that S3 permissions passed.

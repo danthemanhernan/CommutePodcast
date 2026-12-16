@@ -322,3 +322,11 @@ secrets. Corrected the OIDC trust template to the environment subject. The priva
 still absent. AWS policy/trust inspection through the local session could not complete because
 login refresh is required; no AWS policy changes or live publication were attempted. Required
 reviewers remain in place, so scheduled jobs cannot yet run unattended.
+
+## 2026-12-16 — Diagnose the first authenticated publisher check
+
+Run 49729546409 successfully assumed the AWS role but failed in the read-only connection/media
+check. No publish step ran. The initial redaction policy hid all exception details, preventing an
+exact diagnosis. Added allowlisted operation/error-code diagnostics and tests that reject private
+SDK messages and unknown fields. Rerunning the check is still needed to identify the S3 failure;
+permissions are a hypothesis, not a confirmed root cause.

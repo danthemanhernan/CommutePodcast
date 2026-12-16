@@ -433,3 +433,9 @@ policy and a required reviewer. The workflow now uses that environment and its e
 names. Private-state configuration, actual AWS role assumption and unattended activation remain
 unverified; the local AWS session requires login refresh. Preserve reviewer protection through
 reviewed live acceptance before considering unattended runs.
+
+Publisher connection evidence (2026-12-16): GitHub successfully assumed the production role with
+the read-only session policy. The following S3/feed check failed; the original generic message
+hid the cause. Safe diagnostics now distinguish allowlisted S3 operations/error codes and parsing
+or configuration failures. Exact S3 cause and successful read-only acceptance remain pending a
+rerun. Learners should distinguish role trust from resource authorization using that evidence.
