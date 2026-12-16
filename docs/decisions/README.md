@@ -55,3 +55,4 @@ What measurable condition would justify reconsideration?
 - [0011: Quota-aware speech retries](0011-quota-aware-speech-retries.md)
 - [0012: Boto3 publication after generation](0012-publish-with-boto3-after-generation.md)
 - [0013: Episode dates and script transcripts](0013-episode-dates-and-script-transcripts.md)
+- [0014: Durable scheduled series publisher](0014-durable-scheduled-series-publisher.md)

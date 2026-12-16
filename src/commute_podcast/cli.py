@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import uuid
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -13,9 +14,10 @@ from commute_podcast.chunking import chunk_script
 from commute_podcast.config import ShowConfig, load_config
 from commute_podcast.episode import estimate_minutes, generate_episode
 from commute_podcast.feed import build_feed
-from commute_podcast.observability import configure_logging
+from commute_podcast.observability import configure_logging, log_event
 from commute_podcast.providers import OpenAITTSProvider
-from commute_podcast.publishing import HostingSettings, publish_feed
+from commute_podcast.publishing import HostingSettings, create_s3_client, publish_feed
+from commute_podcast.series import publish_series, stage_series
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -46,6 +48,15 @@ def _parser() -> argparse.ArgumentParser:
     publish.add_argument("--source-directory", type=Path, default=Path("episodes/finished"))
     publish.add_argument("--feed-directory", type=Path, default=Path("episodes/podcast-feed"))
     publish.add_argument("--dry-run", action="store_true")
+
+    stage = subparsers.add_parser(
+        "stage-series", help="Stage existing audio; never generates speech"
+    )
+    stage.add_argument("--releases", type=Path, default=Path("content/new-series/releases.toml"))
+    stage.add_argument("--dry-run", action="store_true")
+    series = subparsers.add_parser("publish-series", help="Publish due staged recordings")
+    series.add_argument("--series", default="new-series")
+    series.add_argument("--write", action="store_true", help="Update RSS; default is read-only")
 
     feed = subparsers.add_parser("build-feed", help="Prepare existing MP3s for Apple Podcasts")
     feed.add_argument("--source-directory", type=Path, default=Path("episodes/finished"))
@@ -90,6 +101,33 @@ def main() -> None:
         print(json.dumps(validate_audio(args.audio), indent=2))
         return
     config = load_config(args.config)
+    if args.command in {"stage-series", "publish-series"}:
+        hosting = _hosting_settings()
+        correlation_id = uuid.uuid4().hex
+        log_event("series_operation_started", episode_id=correlation_id, phase=args.command)
+        try:
+            state = HostingSettings.parse(
+                hosting.base_url, os.environ.get("PODCAST_STATE_S3_URI", "")
+            )
+            client = None if args.command == "stage-series" and args.dry_run else create_s3_client()
+            if args.command == "stage-series":
+                result = stage_series(
+                    args.releases, hosting, state, client, dry_run=args.dry_run
+                )
+            else:
+                result = publish_series(
+                    args.series, config.show, hosting, state, client, check=not args.write
+                )
+        except Exception:
+            log_event("series_operation_failed", episode_id=correlation_id, phase=args.command)
+            # SDK, XML, config and filesystem errors can contain private locations.
+            raise SystemExit(
+                "Series operation failed. Check release metadata, existing recordings, "
+                "private state configuration and AWS permissions. No speech was generated."
+            ) from None
+        log_event("series_operation_completed", episode_id=correlation_id, phase=args.command)
+        print(json.dumps(result, indent=2))
+        return
     if args.command == "publish":
         result = _publish(
             args.source_directory,

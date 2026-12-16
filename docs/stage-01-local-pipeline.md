@@ -264,3 +264,11 @@ reduce local transfer/storage overhead, not the tokens required to generate the 
 The existing character-based `estimated_cost_usd` is a legacy planning heuristic, not an accurate
 bill for this token-priced model; use API usage/billing for actual charges. Learn to distinguish a
 transient rate limit from exhausted credits and explain why nested retries multiply requests.
+
+## Separate scheduled publishing slice
+
+`series.py` imports finished recordings into immutable S3 media and private release descriptors.
+The `stage-series` and `publish-series` commands do not invoke generation. Daily publication reads
+S3 state rather than relying on local `catalog.json`, and derives stable IDs from explicit series
+and episode IDs. Transport stays outside `episode.py`. Follow
+[the daily publication walkthrough](daily-series-publishing.md) for setup, acceptance and recovery.

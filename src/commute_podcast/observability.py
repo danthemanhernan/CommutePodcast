@@ -30,6 +30,14 @@ def configure_logging(level: int = logging.INFO) -> None:
         handler = logging.StreamHandler(sys.stderr)
         handler.setFormatter(JsonFormatter())
         LOGGER.addHandler(handler)
+    else:
+        # Re-entering the CLI may replace stderr (for example in an embedding or test).
+        # Do not write through a stale stream: logging's fallback can expose exception context.
+        for handler in LOGGER.handlers:
+            if type(handler) is logging.StreamHandler and isinstance(
+                handler.formatter, JsonFormatter
+            ):
+                handler.stream = sys.stderr
     LOGGER.setLevel(level)
     LOGGER.propagate = False
 

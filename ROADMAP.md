@@ -408,3 +408,22 @@ why a HEAD permission failure is not a missing object, and how Boto3 finds AWS l
 
 Learners should explain artifact timestamps versus editorial dates, stable identity during metadata
 migration, and why an RSS feature cannot bypass a podcast client's platform limitations.
+
+### Scheduled new-series publication slice (2026-12-15)
+
+- [x] Create a dedicated `content/new-series/` release list and script home.
+- [x] Stage existing paid recordings and transcripts into immutable media and private descriptors.
+- [x] Reconstruct a retained series feed on clean runners with stable episode GUIDs.
+- [x] Add a default read-only connection check, conditional feed writes and private RSS backups.
+- [x] Add a main-only 6 a.m. Pacific workflow, gated by `PODCAST_DAILY_ENABLED`.
+- [x] Test retries, future releases, catalog loss, media failure, and concurrent updates offline.
+- [ ] Register the actual existing Day 001 recording and its release date.
+- [ ] Configure private state storage, OIDC role, and GitHub Actions secrets.
+- [ ] Pass isolated hosted playback/RSS acceptance twice with existing recordings.
+- [ ] Complete one reviewed live publish, then enable the daily schedule.
+
+This is a publisher of finished recordings, not autonomous research or speech generation. It does
+not complete v0.9 or v1.0. See [the runnable walkthrough](docs/daily-series-publishing.md) and
+[ADR 0014](docs/decisions/0014-durable-scheduled-series-publisher.md). The learner should reproduce
+safe import/retry from clean runners and explain stable identity, immutable media, OIDC session
+permissions, and compare-and-swap publication before activation.

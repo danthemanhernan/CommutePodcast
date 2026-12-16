@@ -297,3 +297,20 @@ One imported `engineering-commute-2026-08-25-hyperpod.mp3` has no saved script; 
 remains unavailable pending verified source text or an explicitly authorized transcription workflow.
 Device-native transcript UI remains unsupported by Apple for private feeds; iPhone refresh and the
 listener's preferred episode sort remain device acceptance steps.
+
+## 2026-12-15 — Scheduled series publisher
+
+Implemented immutable existing-audio import, private S3 release descriptors, stable derived GUIDs,
+default read-only checks, previous-feed backups, conditional writes and a gated morning workflow.
+Offline tests prove repeat publication needs no local catalog/audio or speech provider. They also
+exercise future releases, conflicting imports, missing media/state, and concurrent feed changes.
+Hosted playback, OIDC access and reviewed live activation remain pending; unit tests do not prove
+those properties. Reproduce the isolated acceptance exercise in `docs/daily-series-publishing.md`
+and explain why runner caches cannot be the durable source of identity or paid audio.
+
+Validation evidence: `make check` passed with 64 tests passed and one opt-in paid integration test
+skipped. An offline import/publication smoke check used an existing 823.536-second paid MP3 with
+in-memory S3, rendered one entry, then retried from durable state with `updated=false`. Restoring
+those exact audio bytes passed `ffprobe` as MP3. No speech request, AWS write, hosted validation,
+or live RSS update was performed. `git check-ignore` confirmed both interview QA transcript files
+and the interview-practice script remain excluded.
