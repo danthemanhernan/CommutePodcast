@@ -66,3 +66,32 @@ def test_publish_only_never_constructs_provider(monkeypatch, capsys):
     monkeypatch.setattr(cli, "publish_feed", lambda *a, **k: {"dry_run": k["dry_run"]})
     cli.main()
     assert json.loads(capsys.readouterr().out) == {"dry_run": True}
+
+
+@pytest.mark.parametrize("write", [False, True])
+def test_series_never_constructs_speech_provider(monkeypatch, capsys, write):
+    configure(monkeypatch, "publish-series", *(["--write"] if write else []))
+    monkeypatch.setenv("PODCAST_STATE_S3_URI", "s3://test-bucket/state")
+    monkeypatch.setattr(cli, "OpenAITTSProvider", lambda: pytest.fail("Speech during publication"))
+    monkeypatch.setattr(cli, "create_s3_client", lambda: object())
+    calls = []
+    monkeypatch.setattr(
+        cli, "publish_series", lambda *a, **k: calls.append(k) or {"check": k["check"]}
+    )
+    cli.main()
+    assert calls == [{"check": not write}]
+    assert json.loads(capsys.readouterr().out) == {"check": not write}
+
+
+def test_series_error_does_not_expose_private_details(monkeypatch, capsys):
+    configure(monkeypatch, "publish-series")
+    monkeypatch.setenv("PODCAST_STATE_S3_URI", "s3://test-bucket/state")
+
+    def fail():
+        raise RuntimeError("https://private-token.example.com/secret-prefix")
+
+    monkeypatch.setattr(cli, "create_s3_client", fail)
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert "private-token" not in str(error.value)
+    assert "secret-prefix" not in capsys.readouterr().err

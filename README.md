@@ -239,3 +239,11 @@ was generated or copied. Rebuilding corrects existing dated entries while preser
 audio links. Undated episodes keep their original dates. For playback from the first lesson, select
 **Show → ⋯ → Settings → Episode Order → Oldest to Newest** in Apple Podcasts. The feed itself is
 newest first. See [transcript and ordering details](docs/apple-podcasts.md#transcripts-and-chronological-order).
+
+### Daily publication of the new series
+
+The new [`content/new-series/`](content/new-series/README.md) folder holds scripts and the release
+list. `stage-series` imports existing paid MP3s once; `publish-series` reads a durable private S3
+catalog and publishes due episodes without calling a speech API. The GitHub workflow targets
+6 a.m. Pacific, retains the new series, and skips unchanged RSS. It is not active until AWS/GitHub
+setup and acceptance are complete. Follow [the setup walkthrough](docs/daily-series-publishing.md).

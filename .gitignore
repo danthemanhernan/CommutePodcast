@@ -15,3 +15,12 @@ episodes/*/
 !episodes/.gitkeep
 
 episodes/*.log
+
+# Private interview preparation; never publish these transcripts.
+interview-qa*
+content/episodes/*interview-practice.md
+# Local recordings and import instructions for the new series.
+content/new-series/*.mp3
+content/new-series/*.wav
+content/new-series/*.transcript.txt
+content/new-series/local-*.toml

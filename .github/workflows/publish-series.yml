@@ -1,0 +1,67 @@
+name: Publish morning podcast
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Read-only connection check or publish due episodes
+        type: choice
+        options: [check, publish]
+        default: check
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: podcast-feed-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || vars.PODCAST_DAILY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    environment: podcast-production
+    timeout-minutes: 15
+    env:
+      PODCAST_BASE_URL: ${{ secrets.PODCAST_BASE_URL }}
+      PODCAST_S3_URI: ${{ secrets.PODCAST_S3_URI }}
+      PODCAST_STATE_S3_URI: ${{ secrets.PODCAST_STATE_S3_URI }}
+      PODCAST_SERIES_ID: ${{ vars.PODCAST_SERIES_ID || 'new-series' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+      - name: Assume AWS role with read-only session
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-west-2' }}
+          mask-aws-account-id: true
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[{"Effect":"Allow",
+            "Action":["s3:GetObject","s3:ListBucket"],"Resource":"*"}]}
+      - name: Assume AWS publishing role
+        if: github.event_name == 'schedule' || inputs.mode == 'publish'
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-west-2' }}
+          mask-aws-account-id: true
+      - name: Read-only connection and media check
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
+        run: uv run commute-podcast publish-series --series "$PODCAST_SERIES_ID"
+      - name: Publish due recordings
+        if: github.event_name == 'schedule' || inputs.mode == 'publish'
+        run: uv run commute-podcast publish-series --series "$PODCAST_SERIES_ID" --write
