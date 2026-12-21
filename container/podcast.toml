@@ -1,0 +1,25 @@
+# Generic defaults only. Mount an installation-specific TOML at runtime to override.
+[show]
+name = "Example Learning Commute"
+author = "Example host"
+
+[voice]
+provider = "openai"
+model = "gpt-4o-mini-tts"
+voice = "cedar"
+format = "mp3"
+instructions = "Speak clearly and conversationally at a steady pace."
+
+[generation]
+target_chunk_characters = 3000
+max_chunk_characters = 3800
+output_directory = "/work/episodes"
+retry_max_attempts = 3
+retry_base_delay_seconds = 1.0
+# An illustrative estimate, not a current price quote or an enforced budget.
+estimated_cost_per_1k_characters_usd = 0.015
+pronunciation_replacements = {}
+
+[audio]
+normalize_loudness = true
+integrated_loudness_lufs = -16

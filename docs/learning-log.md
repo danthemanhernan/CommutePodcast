@@ -330,3 +330,9 @@ check. No publish step ran. The initial redaction policy hid all exception detai
 exact diagnosis. Added allowlisted operation/error-code diagnostics and tests that reject private
 SDK messages and unknown fields. Rerunning the check is still needed to identify the S3 failure;
 permissions are a hypothesis, not a confirmed root cause.
+
+## Personal worker container slice
+
+The existing CLI now runs in a non-root Python/ffmpeg image with explicit runtime configuration and writable scratch. The image has an allowlisted build context and no installed private content. Offline smoke checks prove CLI dry runs, actual synthetic audio assembly/normalization/validation, read-only inputs, runtime identity and the existing paid-render opt-in guard.
+
+Reproduce `make container-build`, `make container-smoke` and the engine's normal `make check`. Explain which files are image inputs, installation inputs, scratch and durable S3 state, and why CI builds software while production job execution can later live in AWS. Record the actual image digest and platform before deploying it; neither this image nor its dry run enforces the future job/daily budget by itself.

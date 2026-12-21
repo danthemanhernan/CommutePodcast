@@ -1,0 +1,17 @@
+# Allow only the files needed to package the reusable engine.
+# A new image input must be explicitly added here and in Dockerfile COPY instructions.
+**
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!src/commute_podcast/
+!src/commute_podcast/**/
+!src/commute_podcast/**/*.py
+!container/
+!container/podcast.toml
+!examples/
+!examples/pilot.md
