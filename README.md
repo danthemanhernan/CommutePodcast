@@ -249,3 +249,5 @@ list. `stage-series` imports existing paid MP3s once; `publish-series` reads a d
 catalog and publishes due episodes without calling a speech API. The GitHub workflow targets
 6 a.m. Pacific, retains the new series, and skips unchanged RSS. It is not active until AWS/GitHub
 setup and acceptance are complete. Follow [the setup walkthrough](docs/daily-series-publishing.md).
+
+For the current personal AWS installation, continue with [Step 2: the Terraform worker walkthrough](docs/terraform-worker.md).

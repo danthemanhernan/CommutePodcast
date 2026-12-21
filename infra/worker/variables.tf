@@ -1,0 +1,91 @@
+variable "region" {
+  type        = string
+  description = "AWS region containing the existing private state bucket."
+}
+variable "account_id" {
+  type        = string
+  description = "Expected AWS account; provider refuses other accounts."
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.account_id))
+    error_message = "Use a 12-digit AWS account ID."
+  }
+}
+variable "name" {
+  type        = string
+  default     = "commute-podcast-worker"
+  description = "Unique installation name, also used as the ECR repository name."
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{2,39}$", var.name))
+    error_message = "Use 3–40 lowercase letters, digits and hyphens, starting with a letter."
+  }
+}
+variable "availability_zone" {
+  type        = string
+  description = "One available AZ in the selected region; one finite job needs one subnet."
+}
+variable "vpc_cidr" {
+  type        = string
+  default     = "10.78.0.0/24"
+  description = "Dedicated worker network; not peered with existing networks."
+  validation {
+    condition     = can(cidrnetmask(var.vpc_cidr)) && can(cidrsubnet(var.vpc_cidr, 1, 0))
+    error_message = "Supply an IPv4 CIDR that can be split into two subnets."
+  }
+}
+variable "image_digest" {
+  type        = string
+  default     = null
+  nullable    = true
+  description = "Verified ECR release digest. Null creates the foundation without a runnable task; set after pushing the tested image."
+  validation {
+    condition     = var.image_digest == null || can(regex("^sha256:[0-9a-f]{64}$", var.image_digest))
+    error_message = "Use an immutable sha256 image digest, not a mutable tag."
+  }
+}
+variable "cpu_architecture" {
+  type        = string
+  default     = "ARM64"
+  description = "Must match the pushed image; ARM64 is suitable for the tested laptop build."
+  validation {
+    condition     = contains(["ARM64", "X86_64"], var.cpu_architecture)
+    error_message = "Use ARM64 or X86_64."
+  }
+}
+variable "state_bucket" {
+  type        = string
+  description = "Existing private bucket. This configuration never manages the bucket or its policy."
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.state_bucket))
+    error_message = "Use an S3 bucket name."
+  }
+}
+variable "state_read_prefix" {
+  type        = string
+  description = "Existing private state prefix, without slashes at either end. Read-only access only."
+  validation {
+    condition     = length(var.state_read_prefix) > 0 && !startswith(var.state_read_prefix, "/") && !endswith(var.state_read_prefix, "/") && !can(regex("[?*]", var.state_read_prefix))
+    error_message = "Use a nonempty literal prefix without leading/trailing slash or wildcards."
+  }
+}
+variable "runtime_secret_arns" {
+  type        = map(string)
+  default     = {}
+  description = "Optional ENV_NAME => existing Secrets Manager secret ARN. No secret values enter Terraform. Empty for acceptance; no speech key is needed."
+  validation {
+    condition = alltrue([for name, arn in var.runtime_secret_arns :
+      can(regex("^[A-Z][A-Z0-9_]*$", name)) && can(regex("^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+$", arn))
+    ])
+    error_message = "Use uppercase environment names and complete Secrets Manager secret ARNs."
+  }
+}
+variable "secret_kms_key_arns" {
+  type        = set(string)
+  default     = []
+  description = "Optional customer-managed KMS keys for those secrets; omitted for AWS-managed encryption."
+}
+variable "state_kms_key_arn" {
+  type        = string
+  default     = null
+  nullable    = true
+  description = "Optional existing SSE-KMS key for state reads. Current installation uses SSE-S3."
+}

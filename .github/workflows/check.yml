@@ -35,3 +35,20 @@ jobs:
         run: make container-build
       - name: Check CLI, runtime configuration and synthetic audio without networking
         run: python scripts/container_smoke.py --image commute-podcast:local-worker
+
+  terraform:
+    name: Terraform validate and offline tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: '1.17.3'
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive infra/worker
+      - run: terraform -chdir=infra/worker init -backend=false -input=false -lockfile=readonly
+      - run: terraform -chdir=infra/worker validate -no-color
+      - run: terraform -chdir=infra/worker test -no-color

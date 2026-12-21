@@ -1,0 +1,43 @@
+# Real provider, local policy-document data sources only. Fake credentials and
+# skipped credential/account/metadata checks ensure no AWS authentication calls.
+provider "aws" {
+  region                      = "us-west-2"
+  access_key                  = "offline-test"
+  secret_key                  = "offline-test"
+  skip_credentials_validation = true
+  skip_requesting_account_id  = true
+  skip_metadata_api_check     = true
+}
+variables {
+  region            = "us-west-2"
+  account_id        = "123456789012"
+  availability_zone = "us-west-2a"
+  state_bucket      = "example-private-state"
+  state_read_prefix = "private-state"
+  image_digest      = null
+}
+run "read_only_prefix_permissions" {
+  command = plan
+  assert {
+    condition     = jsondecode(data.aws_iam_policy_document.task.json).Statement[0].Action == "s3:ListBucket" && jsondecode(data.aws_iam_policy_document.task.json).Statement[0].Condition.StringLike["s3:prefix"] == "private-state/*"
+    error_message = "Bucket listing must be restricted to the installation's private prefix."
+  }
+  assert {
+    condition     = jsondecode(data.aws_iam_policy_document.task.json).Statement[1].Action == "s3:GetObject" && jsondecode(data.aws_iam_policy_document.task.json).Statement[1].Resource == "arn:aws:s3:::example-private-state/private-state/*" && length(jsondecode(data.aws_iam_policy_document.task.json).Statement) == 2
+    error_message = "Task must have only list/read access; no publication, deletion or unrelated prefix."
+  }
+  assert {
+    condition     = jsondecode(data.aws_iam_policy_document.task_trust.json).Statement[0].Principal.Service == "ecs-tasks.amazonaws.com" && jsondecode(data.aws_iam_policy_document.task_trust.json).Statement[0].Condition.StringEquals["aws:SourceAccount"] == "123456789012"
+    error_message = "Trust must stay restricted to ECS tasks in the expected account."
+  }
+}
+run "selected_state_kms_key" {
+  command = plan
+  variables {
+    state_kms_key_arn = "arn:aws:kms:us-west-2:123456789012:key/00000000-0000-0000-0000-000000000001"
+  }
+  assert {
+    condition     = jsondecode(data.aws_iam_policy_document.task.json).Statement[2].Action == "kms:Decrypt" && jsondecode(data.aws_iam_policy_document.task.json).Statement[2].Condition.StringEquals["kms:ViaService"] == "s3.us-west-2.amazonaws.com"
+    error_message = "Optional state decryption must go through S3."
+  }
+}

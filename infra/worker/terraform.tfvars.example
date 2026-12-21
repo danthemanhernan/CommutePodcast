@@ -1,0 +1,10 @@
+# Fictional placeholders. Copy to an IGNORED private path, not terraform.tfvars in Git.
+region            = "us-west-2"
+account_id        = "123456789012"
+availability_zone = "us-west-2a"
+state_bucket      = "example-private-podcast-state"
+state_read_prefix = "private-state"
+# First create the foundation. After pushing, use the verified ECR manifest digest.
+image_digest = null
+# No runtime secrets for the first read-only acceptance task.
+runtime_secret_arns = {}
