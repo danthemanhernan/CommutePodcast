@@ -150,7 +150,7 @@ data "aws_iam_policy_document" "task" {
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = [var.state_read_prefix, "${var.state_read_prefix}/*"]
+      values   = ["${var.state_read_prefix}/*"]
     }
   }
   statement {

@@ -19,7 +19,7 @@ variables {
 run "read_only_prefix_permissions" {
   command = plan
   assert {
-    condition     = jsondecode(data.aws_iam_policy_document.task.json).Statement[0].Action == "s3:ListBucket" && jsondecode(data.aws_iam_policy_document.task.json).Statement[0].Condition.StringLike["s3:prefix"] == ["private-state", "private-state/*"]
+    condition     = jsondecode(data.aws_iam_policy_document.task.json).Statement[0].Action == "s3:ListBucket" && jsondecode(data.aws_iam_policy_document.task.json).Statement[0].Condition.StringLike["s3:prefix"] == "private-state/*"
     error_message = "Bucket listing must be restricted to the installation's private prefix."
   }
   assert {

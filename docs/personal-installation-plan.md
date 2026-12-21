@@ -10,7 +10,7 @@ Finish the current step and record its evidence before starting the next. A late
 
 Existing-audio delivery has passed isolated retention, stable identity, duplicate-safe retries, transcript delivery, byte ranges and content verification. The owner confirmed the requested device checks worked in Apple Podcasts. Keep that baseline working during the worker migration. A successful feed does not establish paid generation or unattended operation.
 
-## 1. Package and verify the local worker — verified, review PR open
+## 1. Package and verify the local worker — completed; container PR merged
 
 Build a non-root Python 3.12/ffmpeg image from the existing engine and locked application dependencies. Keep source input, installed configuration, credentials, runtime artifacts and private URLs outside the image. The public pilot is an intentional compatibility fixture, not personal content. Keep the same CLI and provider protocol.
 
