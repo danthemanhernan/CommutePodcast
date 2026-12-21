@@ -10,7 +10,7 @@ Finish the current step and record its evidence before starting the next. A late
 
 Existing-audio delivery has passed isolated retention, stable identity, duplicate-safe retries, transcript delivery, byte ranges and content verification. The owner confirmed the requested device checks worked in Apple Podcasts. Keep that baseline working during the worker migration. A successful feed does not establish paid generation or unattended operation.
 
-## 1. Package and verify the local worker — current step
+## 1. Package and verify the local worker — verified, review PR open
 
 Build a non-root Python 3.12/ffmpeg image from the existing engine and locked application dependencies. Keep source input, installed configuration, credentials, runtime artifacts and private URLs outside the image. The public pilot is an intentional compatibility fixture, not personal content. Keep the same CLI and provider protocol.
 
@@ -18,7 +18,9 @@ Build a non-root Python 3.12/ffmpeg image from the existing engine and locked ap
 
 See [the worker-container walkthrough](worker-container.md).
 
-## 2. Review and provision one minimal AWS worker
+## 2. Review and provision one minimal AWS worker — current step
+
+See [the Terraform walkthrough](terraform-worker.md) for the prepared configuration, plan, cost review and learning exercise.
 
 Inventory the current hosting and AWS/network configuration read-only. Define ECR, a standalone ECS/Fargate task, separate execution/task roles, private logs and runtime secret injection with Terraform. Reuse the existing delivery/state destinations; do not recreate the working hosting stack. Estimate compute, image storage, logs and network costs. Review the exact Terraform plan before applying it; do not add a NAT gateway or always-running compute by habit.
 

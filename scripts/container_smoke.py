@@ -18,6 +18,7 @@ def run(
     entrypoint: str | None = None,
     mount: Path | None = None,
     success: bool = True,
+    image_volume: bool = False,
 ) -> subprocess.CompletedProcess:
     command = [
         "docker",
@@ -37,6 +38,10 @@ def run(
         "--tmpfs",
         "/work:rw,nosuid,nodev,size=64m,uid=10001,gid=10001,mode=0700",
     ]
+    if image_volume:
+        # Fargate mounts the image-declared /work volume, rather than Docker tmpfs.
+        index = command.index("--tmpfs")
+        command = command[:index] + ["--env", "TMPDIR=/work"]
     if mount:
         command += ["--mount", f"type=bind,src={mount},dst=/inputs,readonly"]
     if entrypoint:
@@ -107,6 +112,19 @@ def main() -> None:
         )
         assert custom["voice"] == "alloy"
         result["external_config_and_script"] = "passed"
+    volume_check = run(
+        args.image,
+        [
+            "-c",
+            "import os,tempfile; from pathlib import Path; assert os.getuid()==10001; "
+            "p=Path('/work/volume-probe');p.write_text('ok');p.unlink(); "
+            "f=tempfile.TemporaryFile();f.write(b'ok');f.close()",
+        ],
+        entrypoint="python",
+        image_volume=True,
+    )
+    assert volume_check.returncode == 0
+    result["image_declared_scratch_volume"] = "passed"
     result["plan_chunks"] = plan["chunks"]
     result["dry_run_completed"] = True
     print(json.dumps(result, indent=2))

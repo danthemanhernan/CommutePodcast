@@ -336,3 +336,12 @@ permissions are a hypothesis, not a confirmed root cause.
 The existing CLI now runs in a non-root Python/ffmpeg image with explicit runtime configuration and writable scratch. The image has an allowlisted build context and no installed private content. Offline smoke checks prove CLI dry runs, actual synthetic audio assembly/normalization/validation, read-only inputs, runtime identity and the existing paid-render opt-in guard.
 
 Reproduce `make container-build`, `make container-smoke` and the engine's normal `make check`. Explain which files are image inputs, installation inputs, scratch and durable S3 state, and why CI builds software while production job execution can later live in AWS. Record the actual image digest and platform before deploying it; neither this image nor its dry run enforces the future job/daily budget by itself.
+
+
+## Personal worker Terraform — plan preparation, December 21, 2026
+
+Prepared a standalone Fargate Terraform root and a read-only installation inventory. Existing hosting is in us-west-2; no existing ECS/ECR installation was found. The saved foundation plan adds 15 resources, changes none and destroys none. Its task role only lists/reads the literal private-state prefix. A null image digest creates no task definition; the second reviewed pass will register the tested release after registry upload.
+
+Offline Terraform tests exercise task defaults, non-root/read-only execution, image pinning, invalid scopes/digests, foundation-only behavior, real local IAM document scope/trust and optional state KMS access. Docker smoke checks also verify the declared volume is writable by UID10001 with a read-only root. CI validates Terraform without cloud credentials. Resource creation, IAM apply authorization, actual image pull, Fargate volume behavior, task exit/logs and post-apply drift remain unverified until the reviewed deployment.
+
+Learning exercise: explain provider/resource/data/state/output; distinguish role identities; trace a dependency from VPC to task launch; explain why network addressability and inbound authorization differ; predict the two plans' resource counts; explain why deployment is not atomic and why state must survive a partial failure. Current price assumptions and teardown steps are in the Terraform walkthrough. No speech spending or production cutover is part of this slice.

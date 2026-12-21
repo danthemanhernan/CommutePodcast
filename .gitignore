@@ -24,3 +24,15 @@ content/new-series/*.mp3
 content/new-series/*.wav
 content/new-series/*.transcript.txt
 content/new-series/local-*.toml
+
+# Terraform state, plans, credentials and installation-specific inputs stay private.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+*.tfbackend

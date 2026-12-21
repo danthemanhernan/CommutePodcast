@@ -1,0 +1,226 @@
+locals {
+  container_name = "worker"
+  state_arn      = "arn:aws:s3:::${var.state_bucket}"
+  # Read-only S3 acceptance; logs emit booleans, never private keys or payloads.
+  acceptance_entrypoint = ["python", "-m", "commute_podcast.deployment_check"]
+}
+
+resource "aws_ecr_repository" "worker" {
+  name                 = var.name
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = false
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+}
+
+resource "aws_cloudwatch_log_group" "worker" {
+  name              = "/commute-podcast/${var.name}"
+  retention_in_days = 14
+}
+
+resource "aws_ecs_cluster" "worker" {
+  name = var.name
+  setting {
+    name  = "containerInsights"
+    value = "disabled"
+  }
+}
+
+resource "aws_vpc" "worker" {
+  cidr_block           = var.vpc_cidr
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+}
+resource "aws_internet_gateway" "worker" {
+  vpc_id = aws_vpc.worker.id
+}
+resource "aws_subnet" "worker" {
+  vpc_id                  = aws_vpc.worker.id
+  cidr_block              = cidrsubnet(var.vpc_cidr, 1, 0)
+  availability_zone       = var.availability_zone
+  map_public_ip_on_launch = false
+}
+resource "aws_route_table" "worker" {
+  vpc_id = aws_vpc.worker.id
+}
+resource "aws_route" "internet" {
+  route_table_id         = aws_route_table.worker.id
+  destination_cidr_block = "0.0.0.0/0"
+  gateway_id             = aws_internet_gateway.worker.id
+}
+resource "aws_route_table_association" "worker" {
+  subnet_id      = aws_subnet.worker.id
+  route_table_id = aws_route_table.worker.id
+}
+resource "aws_security_group" "worker" {
+  name_prefix = "${var.name}-"
+  description = "Finite worker: no ingress; outbound HTTPS only. VPC DNS uses the resolver."
+  vpc_id      = aws_vpc.worker.id
+  # No inbound rules, even though each launched task receives a temporary public IP.
+}
+resource "aws_vpc_security_group_egress_rule" "https" {
+  security_group_id = aws_security_group.worker.id
+  description       = "Pull ECR images, send logs, read S3 and call approved HTTPS providers"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+}
+
+# ECS obtains short-lived role credentials. Neither role can be assumed by GitHub.
+data "aws_iam_policy_document" "task_trust" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["ecs-tasks.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [var.account_id]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:ecs:${var.region}:${var.account_id}:*"]
+    }
+  }
+}
+resource "aws_iam_role" "execution" {
+  name               = "${var.name}-execution"
+  assume_role_policy = data.aws_iam_policy_document.task_trust.json
+}
+resource "aws_iam_role" "task" {
+  name               = "${var.name}-task"
+  assume_role_policy = data.aws_iam_policy_document.task_trust.json
+}
+data "aws_iam_policy_document" "execution" {
+  statement {
+    sid       = "ECRAuthentication"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"] # This ECR API has no resource-level scope.
+  }
+  statement {
+    sid       = "PullOwnRepository"
+    actions   = ["ecr:BatchCheckLayerAvailability", "ecr:GetDownloadUrlForLayer", "ecr:BatchGetImage"]
+    resources = [aws_ecr_repository.worker.arn]
+  }
+  statement {
+    sid       = "WriteOwnLogs"
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.worker.arn}:*"]
+  }
+  dynamic "statement" {
+    for_each = length(var.runtime_secret_arns) > 0 ? [1] : []
+    content {
+      sid       = "InjectSelectedSecrets"
+      actions   = ["secretsmanager:GetSecretValue"]
+      resources = values(var.runtime_secret_arns)
+    }
+  }
+  dynamic "statement" {
+    for_each = length(var.secret_kms_key_arns) > 0 ? [1] : []
+    content {
+      sid       = "DecryptSelectedSecrets"
+      actions   = ["kms:Decrypt"]
+      resources = var.secret_kms_key_arns
+      condition {
+        test     = "StringEquals"
+        variable = "kms:ViaService"
+        values   = ["secretsmanager.${var.region}.amazonaws.com"]
+      }
+    }
+  }
+}
+resource "aws_iam_role_policy" "execution" {
+  name   = "runtime-bootstrap"
+  role   = aws_iam_role.execution.id
+  policy = data.aws_iam_policy_document.execution.json
+}
+data "aws_iam_policy_document" "task" {
+  statement {
+    sid       = "ListPrivatePrefix"
+    actions   = ["s3:ListBucket"]
+    resources = [local.state_arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = [var.state_read_prefix, "${var.state_read_prefix}/*"]
+    }
+  }
+  statement {
+    sid       = "ReadPrivatePrefix"
+    actions   = ["s3:GetObject"]
+    resources = ["${local.state_arn}/${var.state_read_prefix}/*"]
+  }
+  dynamic "statement" {
+    for_each = var.state_kms_key_arn == null ? [] : [var.state_kms_key_arn]
+    content {
+      sid       = "DecryptPrivateState"
+      actions   = ["kms:Decrypt"]
+      resources = [statement.value]
+      condition {
+        test     = "StringEquals"
+        variable = "kms:ViaService"
+        values   = ["s3.${var.region}.amazonaws.com"]
+      }
+    }
+  }
+}
+resource "aws_iam_role_policy" "task" {
+  name   = "private-state-read-only"
+  role   = aws_iam_role.task.id
+  policy = data.aws_iam_policy_document.task.json
+}
+
+resource "aws_ecs_task_definition" "worker" {
+  count                    = var.image_digest == null ? 0 : 1
+  family                   = var.name
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = "512"
+  memory                   = "1024"
+  execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = aws_iam_role.task.arn
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = var.cpu_architecture
+  }
+  volume {
+    name = "work"
+  }
+  container_definitions = jsonencode([{
+    name                   = local.container_name
+    image                  = "${aws_ecr_repository.worker.repository_url}@${var.image_digest}"
+    essential              = true
+    user                   = "10001:10001"
+    readonlyRootFilesystem = true
+    entryPoint             = local.acceptance_entrypoint
+    command                = []
+    stopTimeout            = 30
+    linuxParameters        = { capabilities = { drop = ["ALL"] } }
+    mountPoints            = [{ sourceVolume = "work", containerPath = "/work", readOnly = false }]
+    environment = [
+      { name = "TMPDIR", value = "/work" },
+      { name = "PODCAST_CHECK_BUCKET", value = var.state_bucket },
+      { name = "PODCAST_CHECK_PREFIX", value = var.state_read_prefix },
+    ]
+    secrets = [for name, arn in var.runtime_secret_arns : { name = name, valueFrom = arn }]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.worker.name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "task"
+        mode                  = "non-blocking"
+        max-buffer-size       = "4m"
+      }
+    }
+  }])
+  depends_on = [aws_iam_role_policy.execution, aws_iam_role_policy.task]
+}
