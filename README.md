@@ -1,5 +1,7 @@
 # Commute Podcast
 
+
+For the personal self-hosted path, follow [the linear completion plan](docs/personal-installation-plan.md). The current slice is [the local worker container](docs/worker-container.md); AWS provisioning and paid execution remain separate acceptance gates.
 Turn technical podcast scripts into commute-ready MP3 episodes. Stage 1 is a local-first Python
 CLI used directly or through a ChatGPT Work skill. The core is intentionally provider-neutral so
 the same workflow can later run behind a remote MCP server and an AWS job queue.

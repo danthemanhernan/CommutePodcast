@@ -4,6 +4,23 @@ This roadmap turns the project into a staged engineering capstone. Each version 
 vertical slice, teaches a defined set of skills, records important decisions, and has objective
 exit criteria. Checkboxes describe repository state, not aspirations.
 
+## Active personal-installation sequence
+
+The current scope is one owner and a few jobs per day. Follow [the linear plan](docs/personal-installation-plan.md); it supersedes the older version map's assumption that another speech vendor, queue, database or hosted agent API must come next.
+
+- [x] Existing-audio delivery and Apple Podcasts acceptance for the current installation.
+- [x] Package a non-root finite worker image and pass local offline runtime/CLI/synthetic-audio checks.
+- [x] Add container build/smoke verification to CI (see PR checks for runner results).
+- [ ] Review minimal AWS/Terraform resource, permission and cost plan; run one isolated task.
+- [ ] Bind approved private inputs and profile/config/source/engine identity to each job.
+- [ ] Prove bounded narration and durable recovery with a separately approved paid sample.
+- [ ] Complete isolated end-to-end publication and a reviewed single-publisher cutover.
+- [ ] Confirm timezone/deadline and verify scheduling, alerts, pause and recovery.
+- [ ] Connect the agent/editorial adapter to the same job interface.
+- [ ] Reproduce the installation, upgrade and recovery from a clean template/clone.
+
+See [ADR 0018](docs/decisions/0018-personal-worker-container.md). This slice changes packaging and CI only; no AWS resources or speech calls are required.
+
 ## How to use this roadmap
 
 For every version:
