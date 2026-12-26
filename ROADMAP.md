@@ -457,3 +457,21 @@ the read-only session policy. The following S3/feed check failed; the original g
 hid the cause. Safe diagnostics now distinguish allowlisted S3 operations/error codes and parsing
 or configuration failures. Exact S3 cause and successful read-only acceptance remain pending a
 rerun. Learners should distinguish role trust from resource authorization using that evidence.
+# Personal installation: Step 4 checkpoint
+
+- [x] Local durable request/character/allocation limits, pause and expiry checks.
+- [x] Offline recovery tests for uncertain calls, saved audio and publication retries.
+- [x] Default offline test isolation and explicit paid-test opt-in.
+- [ ] Rebuilt container smoke acceptance and guarded cloud render command.
+- [ ] Review scoped write permissions, explicit budget and a short paid sample before activation.
+
+The deployed worker remains read-only. See [the walkthrough](docs/speech-safety.md).
+
+
+## Public reusable worker image
+
+- [x] Prepare GHCR publishing after offline source/container checks; ARM64 matches the current task.
+- [x] Prepare Terraform digest pinning without ECR pull grants or new ECR repositories.
+- [ ] Publish and verify anonymous digest pull; update the existing task after a reviewed plan.
+
+See [the image walkthrough](docs/public-worker-image.md).

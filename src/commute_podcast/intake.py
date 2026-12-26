@@ -20,6 +20,7 @@ from commute_podcast.feed_metadata import EPISODE_TIMEZONE
 from commute_podcast.providers import OpenAITTSProvider
 from commute_podcast.publishing import HostingSettings
 from commute_podcast.series import SeriesError, _find, _get, _id, _put_once, stage_series
+from commute_podcast.speech_controls import SpeechGuard
 
 NAME = re.compile(r"(\d{4}-\d{2}-\d{2})-(day-\d{3})-[a-z0-9]+(?:-[a-z0-9]+)*\.md")
 DISCLOSURE = "This episode is narrated using an AI-generated voice."
@@ -125,8 +126,17 @@ def next_due(
 class CheckpointSpeech:
     """Store validated chunks privately; never re-request an ambiguous in-flight charge."""
 
-    def __init__(self, client: Any, state: HostingSettings, root: str, factory=OpenAITTSProvider):
+    def __init__(
+        self,
+        client: Any,
+        state: HostingSettings,
+        root: str,
+        factory=OpenAITTSProvider,
+        *,
+        guard: SpeechGuard,
+    ):
         self.client, self.state, self.root, self.factory = client, state, root, factory
+        self.guard = guard
         self.provider = None
         self.reused = 0
         self.requested = 0
@@ -140,8 +150,13 @@ class CheckpointSpeech:
             validate_audio(destination)
             self.reused += 1
             return
-        if self.provider is None:
-            self.provider = self.factory()
+        if _find(self.client, self.state, base + ".claim") is not None:
+            raise SeriesError(
+                "A speech request may already have been charged. Reconcile before retrying."
+            )
+        reservation = self.guard.reserve(
+            key, len(text) + len(config.instructions), config.provider, config.model
+        )
         try:
             self.client.put_object(
                 Bucket=self.state.bucket,
@@ -161,6 +176,9 @@ class CheckpointSpeech:
                     "A speech request may already have been charged. Reconcile before retrying."
                 ) from None
             raise
+        if self.provider is None:
+            self.provider = self.factory()
+        self.guard.confirm(reservation, config.provider, config.model)
         self.requested += 1
         self.provider.synthesize(text, destination, config)
         validate_audio(destination)
@@ -183,6 +201,8 @@ def render_intake(
     *,
     factory=OpenAITTSProvider,
 ) -> dict:
+    if factory is OpenAITTSProvider and config.voice.provider != "openai":
+        raise SeriesError("The selected speech provider is not installed.")
     verify_private(hosting, state)
     root = _root(series)
     episode = _id(episode)
@@ -220,7 +240,8 @@ def render_intake(
     profile_bytes = json.dumps(profile, sort_keys=True).encode()
     job = f"{root}/narration/{episode}"
     _put_once(client, state, f"{job}/profile.json", profile_bytes, "application/json")
-    provider = CheckpointSpeech(client, state, job, factory)
+    guard = SpeechGuard(client, state, digest(json.dumps([job, digest(profile_bytes)]).encode()))
+    provider = CheckpointSpeech(client, state, job, factory, guard=guard)
     with TemporaryDirectory() as directory:
         folder = Path(directory)
         local = replace(

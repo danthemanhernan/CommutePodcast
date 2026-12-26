@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
+from speech_fixtures import install
 from test_series import HOST, STATE, MemoryS3, run
 
 from commute_podcast.config import load_config
@@ -24,6 +25,7 @@ def source(tmp_path):
 
 def test_intake_stores_exact_source_and_rejects_episode_id_conflict(tmp_path):
     client = MemoryS3()
+    install(client, STATE)
     path = source(tmp_path)
     record = intake_script(client, STATE, "new-series", path)
     assert client.objects[f"state/series/new-series/sources/{record.sha256}.md"][0] == (
@@ -50,6 +52,7 @@ def test_input_validation(tmp_path):
 def test_fresh_runner_reuses_chunk_and_finished_mp3_and_preserves_legacy_rss(tmp_path, monkeypatch):
     # Real FFmpeg/ffprobe, simulated billed speech, existing S3 publisher entry points.
     client = MemoryS3()
+    install(client, STATE)
     path = source(tmp_path)
     intake_script(client, STATE, "new-series", path)
     calls = []
@@ -134,6 +137,7 @@ def test_fresh_runner_reuses_chunk_and_finished_mp3_and_preserves_legacy_rss(tmp
 
 def test_ambiguous_speech_failure_does_not_retry(tmp_path):
     client = MemoryS3()
+    install(client, STATE)
     intake_script(client, STATE, "new-series", source(tmp_path))
     attempts = []
 

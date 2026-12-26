@@ -253,3 +253,9 @@ setup and acceptance are complete. Follow [the setup walkthrough](docs/daily-ser
 For the current personal AWS installation, continue with [Step 2: the Terraform worker walkthrough](docs/terraform-worker.md).
 
 The unified `infra/personal` root now includes existing S3/CloudFront adoption: start with [the hosting walkthrough](docs/terraform-hosting.md) before applying the worker plan.
+
+Continue with [Step 4: speech controls and recovery](docs/speech-safety.md). Controls are tested
+locally; paid cloud narration remains disabled. Normal tests cannot opt into paid calls through
+environment variables alone; paid integration also requires the explicit `--run-paid` pytest option.
+
+The worker image is moving to [public GHCR](docs/public-worker-image.md), keeping private inputs outside the image and removing registry credentials from installations.

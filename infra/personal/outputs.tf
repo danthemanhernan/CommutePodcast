@@ -1,6 +1,6 @@
 output "repository_url" {
-  description = "Push the tested image here, then verify its registry digest matches the task definition."
-  value       = aws_ecr_repository.worker.repository_url
+  description = "Public worker image repository; pair with a verified immutable digest."
+  value       = var.image_repository
 }
 output "cluster_arn" {
   value = aws_ecs_cluster.worker.arn

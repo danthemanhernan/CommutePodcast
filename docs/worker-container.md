@@ -50,3 +50,7 @@ The native laptop build exercises Linux arm64. CI exercises its native Linux amd
 ## What to understand before Step 2
 
 Explain why a container image is reusable code/dependencies rather than personal input or durable state; why a process can be non-root and have writable scratch with a read-only root; why an offline smoke check tests different behavior from a dry run; and why the image entrypoint can be used by either local Docker or an ECS task without rewriting orchestration.
+
+## Distributing the image
+
+Use the [public GHCR walkthrough](public-worker-image.md). Publication runs the offline smoke test before upload and records an immutable digest. Initial published images are Linux ARM64, matching the default Fargate installation.

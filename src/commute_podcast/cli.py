@@ -112,9 +112,15 @@ def _publish(
 
 
 def main() -> None:
+    args = _parser().parse_args()
+    if os.environ.get("AWS_EXECUTION_ENV", "").startswith("AWS_ECS") and args.command not in {
+        "check-deployment",
+        "plan-job",
+        "validate",
+    }:
+        raise SystemExit("Cloud workers currently accept read-only approved-job commands only.")
     load_dotenv()
     configure_logging()
-    args = _parser().parse_args()
     if args.command == "check-deployment":
         from commute_podcast.deployment_check import main as check
 

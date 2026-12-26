@@ -45,3 +45,11 @@ run "selected_state_kms_key" {
     error_message = "Optional state decryption must go through S3."
   }
 }
+
+run "public_image_needs_no_registry_credentials" {
+  command = plan
+  assert {
+    condition     = length(data.aws_iam_policy_document.execution.statement) == 1 && one(data.aws_iam_policy_document.execution.statement).sid == "WriteOwnLogs"
+    error_message = "Public GHCR pulls need neither ECR permissions nor registry-secret permissions."
+  }
+}
