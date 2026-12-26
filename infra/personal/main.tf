@@ -3,7 +3,7 @@ locals {
   container_name = "worker"
   state_arn      = "arn:aws:s3:::${var.podcast_bucket}"
   # Read-only S3 acceptance; logs emit booleans, never private keys or payloads.
-  acceptance_entrypoint = ["python", "-m", "commute_podcast.deployment_check"]
+  acceptance_entrypoint = ["commute-podcast", "--config", "/opt/commute/podcast.toml"]
 }
 
 resource "aws_ecr_repository" "worker" {
@@ -215,7 +215,7 @@ resource "aws_ecs_task_definition" "worker" {
     user                   = "10001:10001"
     readonlyRootFilesystem = true
     entryPoint             = local.acceptance_entrypoint
-    command                = []
+    command                = ["check-deployment"]
     stopTimeout            = 30
     # Match ECS API empty-list defaults so a post-apply plan stays unchanged.
     linuxParameters = { capabilities = { add = [], drop = ["ALL"] } }
@@ -223,11 +223,14 @@ resource "aws_ecs_task_definition" "worker" {
     systemControls  = []
     volumesFrom     = []
     mountPoints     = [{ sourceVolume = "work", containerPath = "/work", readOnly = false }]
-    environment = [
+    environment = concat([
       { name = "TMPDIR", value = "/work" },
       { name = "PODCAST_CHECK_BUCKET", value = var.podcast_bucket },
       { name = "PODCAST_CHECK_PREFIX", value = var.state_read_prefix },
-    ]
+      ], var.engine_revision == null ? [] : [
+      { name = "PODCAST_ENGINE_REVISION", value = var.engine_revision },
+      { name = "PODCAST_IMAGE_DIGEST", value = var.image_digest },
+    ])
     secrets = [for name, arn in var.runtime_secret_arns : { name = name, valueFrom = arn }]
     logConfiguration = {
       logDriver = "awslogs"

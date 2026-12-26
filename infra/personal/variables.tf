@@ -89,3 +89,14 @@ variable "state_kms_key_arn" {
   nullable    = true
   description = "Optional existing SSE-KMS key for state reads. Current installation uses SSE-S3."
 }
+
+variable "engine_revision" {
+  type        = string
+  default     = null
+  nullable    = true
+  description = "Verified image source commit; required by approved-input planning jobs."
+  validation {
+    condition     = var.engine_revision == null || can(regex("^[0-9a-f]{40}$", var.engine_revision))
+    error_message = "Use the full engine commit SHA."
+  }
+}

@@ -39,7 +39,7 @@ run "acceptance_task_boundaries" {
     error_message = "Use a standalone Fargate-compatible task."
   }
   assert {
-    condition     = jsondecode(aws_ecs_task_definition.worker[0].container_definitions)[0].entryPoint == ["python", "-m", "commute_podcast.deployment_check"]
+    condition     = jsondecode(aws_ecs_task_definition.worker[0].container_definitions)[0].entryPoint == ["commute-podcast", "--config", "/opt/commute/podcast.toml"]
     error_message = "Default task must only run the finite read-only deployment acceptance."
   }
   assert {

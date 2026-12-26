@@ -13,7 +13,7 @@ The current scope is one owner and a few jobs per day. Follow [the linear plan](
 - [x] Add container build/smoke verification to CI (see PR checks for runner results).
 - [x] Prepare unified hosting/worker Terraform, offline tests and a private 8-import/15-add/0-change/0-destroy adoption plan.
 - [x] Apply the approved unified plan; verify unchanged hosting, no drift and one successful isolated Fargate task with zero active tasks afterward.
-- [ ] Bind approved private inputs and profile/config/source/engine identity to each job.
+- [ ] Bind approved private inputs and profile/config/source/engine identity to each job; verify the real-original AWS planning gate.
 - [ ] Prove bounded narration and durable recovery with a separately approved paid sample.
 - [ ] Complete isolated end-to-end publication and a reviewed single-publisher cutover.
 - [ ] Confirm timezone/deadline and verify scheduling, alerts, pause and recovery.

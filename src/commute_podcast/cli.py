@@ -75,6 +75,12 @@ def _parser() -> argparse.ArgumentParser:
     feed.add_argument("--output-directory", type=Path, default=Path("episodes/podcast-feed"))
     feed.add_argument("--description", default="Technical learning for your commute.")
 
+    subparsers.add_parser("check-deployment", help="Run finite read-only deployment acceptance")
+    job = subparsers.add_parser(
+        "plan-job", help="Validate approved private inputs without speech or publication"
+    )
+    job.add_argument("--job-key", required=True)
+
     validate = subparsers.add_parser("validate", help="Validate a generated MP3 with ffprobe")
     validate.add_argument("audio", type=Path)
     return parser
@@ -109,6 +115,33 @@ def main() -> None:
     load_dotenv()
     configure_logging()
     args = _parser().parse_args()
+    if args.command == "check-deployment":
+        from commute_podcast.deployment_check import main as check
+
+        raise SystemExit(check())
+    if args.command == "plan-job":
+        from commute_podcast.input_jobs import plan_job
+
+        try:
+            state = HostingSettings.parse(
+                "https://example.invalid",
+                "s3://"
+                + os.environ["PODCAST_CHECK_BUCKET"]
+                + "/"
+                + os.environ["PODCAST_CHECK_PREFIX"],
+            )
+            result = plan_job(
+                create_s3_client(),
+                state,
+                args.job_key,
+                os.environ["PODCAST_ENGINE_REVISION"],
+                os.environ["PODCAST_IMAGE_DIGEST"],
+            )
+        except Exception as error:
+            print(json.dumps({"status": "failed", "error_type": type(error).__name__}))
+            raise SystemExit(1) from None
+        print(json.dumps(result))
+        return
     if args.command == "validate":
         print(json.dumps(validate_audio(args.audio), indent=2))
         return

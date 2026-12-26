@@ -1,0 +1,17 @@
+# Step 3 — approved private inputs, read-only AWS planning
+
+Status: implementation prepared; real-original AWS acceptance is the exit gate. No narration, publication or scheduling is enabled by this slice.
+
+The private content repository owns listener profiles, topic approvals, source notes, exact originals and the engine pin. A trusted local operator prepares one immutable job record, submits it to the existing private S3 prefix and starts one existing Fargate task. The worker needs no private GitHub credential. It retains its current S3 List/Get role; only the operator writes intake/job records.
+
+`input_jobs.prepare_job` selects a topic with approved status, a matching listener profile, configuration and source notes. Selected files must exactly match the recorded Git commit. Paths stay inside the repository, and originals must live under scripts/approved. Examples/drafts cannot become jobs. The identity binds the content revision, engine commit, image digest, series/episode, original source digest and exact profile/config/source-note hashes. Preparing the same committed inputs for the same release produces the same job ID.
+
+`submit_job` reuses the existing intake protocol: conditional source/receipt writes reject conflicts and compare identical re-submissions. It stores one bounded JSON record at jobs/<job-id>.json under private state. This is application input storage, not a new database. Existing original receipts and episode IDs are preserved, and the job record is outside CloudFront's delivery grant.
+
+The image's ordinary CLI now has check-deployment and plan-job commands. The task defaults to check-deployment; a controlled RunTask command override selects plan-job with a job key. The same entrypoint is used; no HTTP service or dedicated platform-specific runner is introduced. Terraform injects the verified engine/image identity. The worker verifies job/payload hashes, original intake receipt and source bytes, maps the supplied TOML through the existing AppConfig parser and uses existing pronunciation/chunking/planning functions. Scratch output paths are normalized to its temporary workspace.
+
+Only a sanitized result is logged: job ID, counts, target/estimated minutes, original verification and zero speech/publication. Source text, titles, profile content, storage identifiers and SDK error details are excluded. Planning is vendor-independent; the existing speech protocol remains intact. Supporting another speech provider is not required for this no-speech gate.
+
+The 20-minute target is the project's existing preference, not a promise of exact audio duration or scheduling. Delivery timezone/time remain unset. Existing staged audio is neither regenerated nor overwritten. The real acceptance original is selected from an already ingested/staged source and copied exactly into the private repository with provenance; this does not claim a new factual editorial review.
+
+Acceptance requires offline rejection of altered originals/payloads, dirty or unapproved content, wrong releases and namespace escapes; duplicate submission must preserve identity and stored bytes. Actual AWS acceptance must confirm the real job's identity and planning result, successful task exit, no active task and unchanged hosting. ECS request idempotency is a bounded provider feature, not a permanent exactly-once guarantee; paid-request/restart reconciliation belongs to Step 4.

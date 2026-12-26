@@ -363,3 +363,8 @@ The AWS API returns explicit empty container fields. Their omission initially pr
 One Fargate task passed scratch access, private-prefix list/read and outside-list denial, exited0 and stopped. No speech request or publication occurred; zero active tasks remained. A host-side log-read timeout was recovered via another read API using the saved task identity/client token; no duplicate job was launched. Post-run Terraform has zero changes. CloudFront config, S3 policy/settings and the 72-item feed/hash were unchanged; feed200, range206 and existing private canary403 remained valid.
 
 Learning checkpoint: `.tf` is HCL configuration, interpreted by the Terraform CLI and provider. The CLI must run somewhere (local, runner or managed execution), but it is neither an always-running AWS component nor part of the podcast image. State maps local resource addresses to real identities. A successful RunTask submission is weaker evidence than exit0 plus logs, stopped status and no active tasks. Control-plane log retrieval failure is not a reason to submit a duplicate task. Step2 is complete; the next gate is private inputs/job identity, not unattended paid generation or a publisher cutover.
+
+
+## Approved-input connection — implementation
+
+Added a pure approved-input contract with exact Git/blob checks, stable source/profile/config/release identity and bounded private-S3 loading. The existing intake receipt is reused rather than creating another editorial database. The worker remains read-only, and the new CLI planning path never invokes speech/publication. Offline tests cover stable duplicate submissions, source/receipt/profile tampering, release mismatch, unapproved/dirty files and namespace escape. Actual real-original cloud acceptance remains pending.
