@@ -1,5 +1,9 @@
 # Adopt the working podcast hosting with Terraform
 
+## Deployment status — December 26, 2026
+
+The owner-approved plan was applied: eight existing hosting objects imported, 15 worker-foundation objects added, zero updates/deletions. The subsequent task-definition registration and isolated Fargate test passed. A final no-change plan and read-only delivery checks confirmed the existing distribution/configuration, bucket policy/settings and 72-item feed stayed intact. See [deployment evidence](terraform-worker.md#verified-deployment-evidence--december-26-2026).
+
 ## One installation, one root
 
 Use `infra/personal` for hosting and the finite worker. The pipeline remains approved script → worker → S3 → CloudFront → podcast app. This change adds Terraform ownership of the existing hosting, not another application service or a new delivery path. Keep the current production publisher until its later reviewed cutover.
@@ -49,7 +53,7 @@ The combined existing-installation plan must show:
 8 to import, 15 to add, 0 to change, 0 to destroy
 ```
 
-The December 23, 2026 live plan met this gate: all eight imports individually have `no-op` actions, with no replacement paths. The bucket policy is structurally identical, and distribution identity/domain are unchanged. Read-only checks found the same 72-item feed at HTTP 200, audio range HTTP 206, the existing private canary at HTTP 403, and an unchanged S3 feed hash during preparation. No import was applied.
+The December 23, 2026 live plan met this gate: all eight imports individually have `no-op` actions, with no replacement paths. The bucket policy is structurally identical, and distribution identity/domain are unchanged. Read-only checks found the same 72-item feed at HTTP 200, audio range HTTP 206, the existing private canary at HTTP 403, and an unchanged S3 feed hash during preparation. No import had been applied at that preparation checkpoint; the approved deployment was completed December 26.
 
 All subsequent adoption plans must meet the same gate. The 15 additions are the previously reviewed worker foundation. After image upload, a separate plan adds one task definition with the verified release digest.
 

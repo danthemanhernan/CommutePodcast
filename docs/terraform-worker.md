@@ -2,11 +2,13 @@
 
 ## Where we are
 
-The unified installation is in `infra/personal`: existing S3/CloudFront hosting plus the finite worker. The verified live plan shows **eight existing hosting resources to import with no updates/replacements**, alongside 15 new worker-foundation resources. Nothing has been applied. After uploading a tested image and verifying its registry digest, a second pass adds one task definition. Its default command only checks scratch and read-only S3 access; no narration, publication or schedule.
+The owner approved deployment on December 26, 2026. Terraform imported eight existing hosting resources without updating them and created the 15 worker-foundation resources. A tested Linux ARM64 image was pushed to ECR and pulled by its immutable registry digest; one task definition was registered. The isolated Fargate acceptance task passed and stopped with exit code 0, with zero active tasks remaining. The final Terraform plan reports no changes across all 24 managed objects.
+
+This completes Step 2's infrastructure/read-only execution gate. Private input orchestration, paid narration limits/recovery, production publication cutover and scheduling remain later gates. The registered default entrypoint is still the deployment acceptance check, not an unattended production renderer.
 
 Start with [the hosting-adoption walkthrough](terraform-hosting.md) for the change from the original worker-only plan. The earlier saved worker-only plan is superseded.
 
-Read this alongside [the linear installation plan](personal-installation-plan.md). The agent handles the commands and evidence; the owner reviews the resource/permission/cost choices. Code validation is not proof of a successful AWS task. Step 2 finishes only after the reviewed deployment and isolated task exit/logs are verified.
+Read this alongside [the linear installation plan](personal-installation-plan.md). The agent handles the commands and evidence; the owner reviews the resource/permission/cost choices. Code validation is not proof of a successful AWS task. Step 2 was completed with the evidence below; the remaining instructions explain how to reproduce the installation.
 
 ## The Terraform model, using familiar S3 concepts
 
@@ -15,6 +17,16 @@ An S3 bucket exists in AWS whether or not Terraform knows about it. Terraform's 
 A **provider** is the AWS API integration Terraform installs. A **resource** is an AWS object it manages. A **data source** reads or calculates information without claiming ownership; our worker IAM-policy-document data sources render local policy JSON; the small delivery policy uses `jsonencode`. A **variable** is installation-specific input. An **output** exposes a managed object's resulting ID for a later command. A reference such as `aws_vpc.worker.id` also tells Terraform the dependency order, so a subnet cannot be created before its VPC.
 
 `init` installs the provider and prepares local working metadata. `fmt` and `validate` check the files. `plan` compares configuration, state and AWS observations and previews changes. `apply` executes a reviewed plan and writes state as work completes. Apply is not an atomic transaction: if one AWS API fails, some earlier resources can already exist; retain state and re-plan, rather than deleting state and starting over. Re-running a successful plan should show no changes. Plan itself does not guarantee the deploying identity has every permission required by apply.
+
+## Does Terraform need to be installed?
+
+Terraform has both a configuration language (HCL, in `.tf` files) and a command-line program. A file describes the desired infrastructure; it does not execute itself. This is similar to a `compose.yaml` file needing Docker Compose to interpret it. The Terraform CLI reads the files, loads the AWS provider, calculates a plan, calls AWS APIs during apply, and records managed identities in state.
+
+The CLI must be available wherever deployment commands run. For this exercise it is a version-pinned executable in the ignored local tools directory, rather than a system-wide install. Our GitHub validation job installs its own CLI on the runner. A future approved deployment workflow could run Terraform there or in a managed execution service, so every user does not need a laptop installation. CI currently validates only and has no AWS deployment credentials.
+
+Terraform is not installed in the podcast image, does not narrate episodes and does not run continuously. Deployed AWS resources keep working when Terraform exits. A future schedule will launch jobs through AWS; it will not run `terraform apply` for every episode. The local state file still needs protection and backup, even though the running AWS resources do not depend on the laptop staying on.
+
+See [the Terraform CLI documentation](https://developer.hashicorp.com/terraform/cli) and [how Terraform works](https://developer.hashicorp.com/terraform/intro).
 
 ## Components and why they exist
 
@@ -73,7 +85,7 @@ terraform -chdir="$TF_ROOT_DIR" plan -input=false \
 
 A `.tfvars.json` file is JSON, whereas `.tfvars` uses HCL as in the example; use matching contents/extension. Actual installation inputs are already prepared privately for this owner. Terraform was installed locally for this exercise, not globally. These examples explain the workflow; the owner need not repeat the agent's work.
 
-After reviewing and authorizing the exact plan, the apply command is:
+For a fresh reviewed plan, the apply command is below. The owner's original saved plan has already been applied; do not reapply it. Generate a fresh plan for later changes:
 
 ```sh
 terraform -chdir="$TF_ROOT_DIR" apply \
@@ -92,6 +104,18 @@ Use the same explicit state path for subsequent plans, apply, output, state insp
 6. **Evidence:** require successful exit, sanitized acceptance output, no secret injection, no production writes and no lingering RUNNING/PENDING task. A successful RunTask submission alone is insufficient. Step 3 starts only after this gate passes.
 
 The image-declared `/work` volume preserves its non-root ownership when ECS initializes the task volume. `TMPDIR=/work` provides temporary storage with a read-only root. Docker smoke tests cover that path; the AWS run must still verify actual Fargate behavior. Scratch is ephemeral, not a checkpoint or Terraform state store. Fargate includes 20 GiB task storage by default. Later generation will use existing private S3 durability and separately verified recovery.
+
+## Verified deployment evidence — December 26, 2026
+
+- Foundation apply: eight imports, 15 additions, zero updates/deletions. Existing hosting was adopted without reconfiguration.
+- Release: reviewed application commit `bb59deb`, Linux ARM64, ECR digest-pinned pull verified against the locally tested image. The registry digest and installation identifiers are retained privately.
+- Task recipe: one definition registered; empty API defaults are explicit so repeated plans do not propose a spurious replacement. No added Linux capabilities, port mappings, system controls or inherited volumes; scratch is an ordinary task volume, not configured-at-launch EBS.
+- Actual Fargate run: STOPPED, exit code 0; about 27 seconds from started to stopped. Logs confirm scratch write/read, private-prefix listing, bounded object read, outside-list denial, and no speech request. This verifies the AWS volume, network, role and logging path rather than assuming Docker behavior transfers unchanged.
+- Operations: zero active tasks afterward. A client-side log-read timeout was recovered by reading the same saved task identity with another log API; no second task was launched.
+- Hosting: unchanged CloudFront configuration, bucket policy/versioning/public-access settings, same 72-item feed/hash, HTTP200 feed, HTTP206 audio range and HTTP403 existing private-state canary.
+- Convergence: fresh post-run Terraform plan has zero additions, updates or deletions. Protected local state/backups are outside the public engine checkout on the FileVault-enabled local volume. These are local backups, not an off-device recovery service.
+
+No paid narration, publication writer cutover, automated schedule or production secret injection was enabled. The current protected publisher remains in place. The procedures above are the repeatable deployment recipe, not instructions to launch additional acceptance tasks automatically.
 
 ## Cost review — December 21, 2026, us-west-2
 

@@ -18,7 +18,7 @@ Build a non-root Python 3.12/ffmpeg image from the existing engine and locked ap
 
 See [the worker-container walkthrough](worker-container.md).
 
-## 2. Review and provision one minimal AWS worker — current step
+## 2. Review and provision one minimal AWS worker — completed
 
 See [the Terraform walkthrough](terraform-worker.md) for the prepared configuration, plan, cost review and learning exercise.
 
@@ -26,7 +26,7 @@ Inventory the current hosting and AWS/network configuration read-only. Define EC
 
 **Gate:** reviewed resource/permission/cost plan followed by one manually launched isolated job using existing audio or read-only storage checks. Record exit status and logs, and verify the worker stops. No production writer cutover yet. GitHub Actions builds/tests software; AWS runs production jobs, with an explicit deployment approval procedure independent of GitHub private-environment entitlements.
 
-## 3. Connect approved private inputs and versioned job identity
+## 3. Connect approved private inputs and versioned job identity — next step
 
 Adopt the reviewed private content formats. Bind each job to its profile/config revision, source commit, original-script digest and engine/image version. Preserve original intake receipts and stable episode IDs. Collect an agreed target duration without implementing a separate database. Map configuration into the existing engine rather than duplicating orchestration.
 

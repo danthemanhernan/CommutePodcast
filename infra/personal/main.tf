@@ -205,7 +205,8 @@ resource "aws_ecs_task_definition" "worker" {
     cpu_architecture        = var.cpu_architecture
   }
   volume {
-    name = "work"
+    name                = "work"
+    configure_at_launch = false
   }
   container_definitions = jsonencode([{
     name                   = local.container_name
@@ -216,8 +217,12 @@ resource "aws_ecs_task_definition" "worker" {
     entryPoint             = local.acceptance_entrypoint
     command                = []
     stopTimeout            = 30
-    linuxParameters        = { capabilities = { drop = ["ALL"] } }
-    mountPoints            = [{ sourceVolume = "work", containerPath = "/work", readOnly = false }]
+    # Match ECS API empty-list defaults so a post-apply plan stays unchanged.
+    linuxParameters = { capabilities = { add = [], drop = ["ALL"] } }
+    portMappings    = []
+    systemControls  = []
+    volumesFrom     = []
+    mountPoints     = [{ sourceVolume = "work", containerPath = "/work", readOnly = false }]
     environment = [
       { name = "TMPDIR", value = "/work" },
       { name = "PODCAST_CHECK_BUCKET", value = var.podcast_bucket },
