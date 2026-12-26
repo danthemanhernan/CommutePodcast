@@ -11,8 +11,8 @@ The current scope is one owner and a few jobs per day. Follow [the linear plan](
 - [x] Existing-audio delivery and Apple Podcasts acceptance for the current installation.
 - [x] Package a non-root finite worker image and pass local offline runtime/CLI/synthetic-audio checks.
 - [x] Add container build/smoke verification to CI (see PR checks for runner results).
-- [x] Prepare minimal AWS/Terraform configuration, offline tests and a private 15-add/0-change/0-destroy foundation plan.
-- [ ] Review/apply the worker plans and verify one isolated AWS task exits successfully.
+- [x] Prepare unified hosting/worker Terraform, offline tests and a private 8-import/15-add/0-change/0-destroy adoption plan.
+- [ ] Review/apply the unified installation plan and verify one isolated AWS task exits successfully.
 - [ ] Bind approved private inputs and profile/config/source/engine identity to each job.
 - [ ] Prove bounded narration and durable recovery with a separately approved paid sample.
 - [ ] Complete isolated end-to-end publication and a reviewed single-publisher cutover.

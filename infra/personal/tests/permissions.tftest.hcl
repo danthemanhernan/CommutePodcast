@@ -7,12 +7,16 @@ provider "aws" {
   skip_credentials_validation = true
   skip_requesting_account_id  = true
   skip_metadata_api_check     = true
+  endpoints {
+    s3         = "http://127.0.0.1:9"
+    cloudfront = "http://127.0.0.1:9"
+  }
 }
 variables {
   region            = "us-west-2"
   account_id        = "123456789012"
   availability_zone = "us-west-2a"
-  state_bucket      = "example-private-state"
+  podcast_bucket    = "example-private-state"
   state_read_prefix = "private-state"
   image_digest      = null
 }

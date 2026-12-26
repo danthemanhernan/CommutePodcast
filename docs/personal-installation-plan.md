@@ -22,7 +22,7 @@ See [the worker-container walkthrough](worker-container.md).
 
 See [the Terraform walkthrough](terraform-worker.md) for the prepared configuration, plan, cost review and learning exercise.
 
-Inventory the current hosting and AWS/network configuration read-only. Define ECR, a standalone ECS/Fargate task, separate execution/task roles, private logs and runtime secret injection with Terraform. Reuse the existing delivery/state destinations; do not recreate the working hosting stack. Estimate compute, image storage, logs and network costs. Review the exact Terraform plan before applying it; do not add a NAT gateway or always-running compute by habit.
+Inventory the current hosting and AWS/network configuration read-only. Define ECR, a standalone ECS/Fargate task, separate execution/task roles, private logs and runtime secret injection with Terraform. Adopt the existing S3/CloudFront stack with native imports and an exact no-change hosting plan; use the same definitions to create hosting for a fresh installation. Preserve working URLs, media, access boundaries and the current publisher. Estimate compute, image storage, logs and network costs. Review the exact Terraform plan before applying it; do not add a NAT gateway or always-running compute by habit.
 
 **Gate:** reviewed resource/permission/cost plan followed by one manually launched isolated job using existing audio or read-only storage checks. Record exit status and logs, and verify the worker stops. No production writer cutover yet. GitHub Actions builds/tests software; AWS runs production jobs, with an explicit deployment approval procedure independent of GitHub private-environment entitlements.
 

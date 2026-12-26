@@ -51,11 +51,11 @@ variable "cpu_architecture" {
     error_message = "Use ARM64 or X86_64."
   }
 }
-variable "state_bucket" {
+variable "podcast_bucket" {
   type        = string
-  description = "Existing private bucket. This configuration never manages the bucket or its policy."
+  description = "Podcast bucket shared by delivery and private-state prefixes. Imported for an existing installation; created for a new one."
   validation {
-    condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.state_bucket))
+    condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.podcast_bucket))
     error_message = "Use an S3 bucket name."
   }
 }

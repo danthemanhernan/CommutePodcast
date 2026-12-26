@@ -27,7 +27,7 @@ variables {
   region            = "us-west-2"
   account_id        = "123456789012"
   availability_zone = "us-west-2a"
-  state_bucket      = "example-private-state"
+  podcast_bucket    = "example-private-state"
   state_read_prefix = "private-state"
   image_digest      = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 }

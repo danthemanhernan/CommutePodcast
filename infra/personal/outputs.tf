@@ -21,3 +21,11 @@ output "network_configuration" {
     }
   }
 }
+output "podcast_bucket" {
+  value = aws_s3_bucket.podcast.id
+}
+output "podcast_base_url" {
+  description = "Private installation output: possession-based podcast URL. Do not publish in CI or public documentation."
+  value       = "https://${aws_cloudfront_distribution.podcast.domain_name}/${var.delivery_prefix}"
+  sensitive   = true
+}

@@ -1,11 +1,13 @@
 locals {
+  tags           = { Project = var.name, ManagedBy = "Terraform", Purpose = "personal-worker" }
   container_name = "worker"
-  state_arn      = "arn:aws:s3:::${var.state_bucket}"
+  state_arn      = "arn:aws:s3:::${var.podcast_bucket}"
   # Read-only S3 acceptance; logs emit booleans, never private keys or payloads.
   acceptance_entrypoint = ["python", "-m", "commute_podcast.deployment_check"]
 }
 
 resource "aws_ecr_repository" "worker" {
+  tags                 = local.tags
   name                 = var.name
   image_tag_mutability = "IMMUTABLE"
   force_delete         = false
@@ -18,11 +20,13 @@ resource "aws_ecr_repository" "worker" {
 }
 
 resource "aws_cloudwatch_log_group" "worker" {
+  tags              = local.tags
   name              = "/commute-podcast/${var.name}"
   retention_in_days = 14
 }
 
 resource "aws_ecs_cluster" "worker" {
+  tags = local.tags
   name = var.name
   setting {
     name  = "containerInsights"
@@ -31,20 +35,24 @@ resource "aws_ecs_cluster" "worker" {
 }
 
 resource "aws_vpc" "worker" {
+  tags                 = local.tags
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
 }
 resource "aws_internet_gateway" "worker" {
+  tags   = local.tags
   vpc_id = aws_vpc.worker.id
 }
 resource "aws_subnet" "worker" {
+  tags                    = local.tags
   vpc_id                  = aws_vpc.worker.id
   cidr_block              = cidrsubnet(var.vpc_cidr, 1, 0)
   availability_zone       = var.availability_zone
   map_public_ip_on_launch = false
 }
 resource "aws_route_table" "worker" {
+  tags   = local.tags
   vpc_id = aws_vpc.worker.id
 }
 resource "aws_route" "internet" {
@@ -57,12 +65,14 @@ resource "aws_route_table_association" "worker" {
   route_table_id = aws_route_table.worker.id
 }
 resource "aws_security_group" "worker" {
+  tags        = local.tags
   name_prefix = "${var.name}-"
   description = "Finite worker: no ingress; outbound HTTPS only. VPC DNS uses the resolver."
   vpc_id      = aws_vpc.worker.id
   # No inbound rules, even though each launched task receives a temporary public IP.
 }
 resource "aws_vpc_security_group_egress_rule" "https" {
+  tags              = local.tags
   security_group_id = aws_security_group.worker.id
   description       = "Pull ECR images, send logs, read S3 and call approved HTTPS providers"
   cidr_ipv4         = "0.0.0.0/0"
@@ -92,10 +102,12 @@ data "aws_iam_policy_document" "task_trust" {
   }
 }
 resource "aws_iam_role" "execution" {
+  tags               = local.tags
   name               = "${var.name}-execution"
   assume_role_policy = data.aws_iam_policy_document.task_trust.json
 }
 resource "aws_iam_role" "task" {
+  tags               = local.tags
   name               = "${var.name}-task"
   assume_role_policy = data.aws_iam_policy_document.task_trust.json
 }
@@ -179,6 +191,7 @@ resource "aws_iam_role_policy" "task" {
 }
 
 resource "aws_ecs_task_definition" "worker" {
+  tags                     = local.tags
   count                    = var.image_digest == null ? 0 : 1
   family                   = var.name
   requires_compatibilities = ["FARGATE"]
@@ -207,7 +220,7 @@ resource "aws_ecs_task_definition" "worker" {
     mountPoints            = [{ sourceVolume = "work", containerPath = "/work", readOnly = false }]
     environment = [
       { name = "TMPDIR", value = "/work" },
-      { name = "PODCAST_CHECK_BUCKET", value = var.state_bucket },
+      { name = "PODCAST_CHECK_BUCKET", value = var.podcast_bucket },
       { name = "PODCAST_CHECK_PREFIX", value = var.state_read_prefix },
     ]
     secrets = [for name, arn in var.runtime_secret_arns : { name = name, valueFrom = arn }]

@@ -1,8 +1,8 @@
 # 0019 — Deploy a standalone personal worker with Terraform
 
-Status: implementation prepared; AWS deployment awaits resource/permission/cost review.
+Status: worker choice retained; hosting-ownership scope superseded by ADR 0020. Deployment remains pending review.
 
-Use a small Terraform root in `infra/worker` to create ECR, ECS cluster/task definition, a 14-day log group, separate execution/task identities and a dedicated one-subnet network. Run finite Fargate jobs manually first, at 0.5 vCPU and 1 GiB on ARM64 with an actual release digest. Do not create an ECS service, scheduler, queue, database, NAT gateway, load balancer or hosted agent endpoint in this slice.
+Use a small Terraform root in `infra/personal` to create ECR, ECS cluster/task definition, a 14-day log group, separate execution/task identities and a dedicated one-subnet network. Run finite Fargate jobs manually first, at 0.5 vCPU and 1 GiB on ARM64 with an actual release digest. Do not create an ECS service, scheduler, queue, database, NAT gateway, load balancer or hosted agent endpoint in this slice.
 
 Reuse the current S3/CloudFront installation without claiming ownership of its resources. The app role has only prefix-scoped private-state ListBucket/GetObject. It cannot write or publish. Default execution is finite scratch/S3 acceptance without speech credentials. Existing secret ARN injection is supported without secret values in Terraform; no secret resource or speech key is required for acceptance. Keep the existing protected publisher until a later explicit single-authority cutover.
 
