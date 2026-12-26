@@ -336,3 +336,30 @@ permissions are a hypothesis, not a confirmed root cause.
 The existing CLI now runs in a non-root Python/ffmpeg image with explicit runtime configuration and writable scratch. The image has an allowlisted build context and no installed private content. Offline smoke checks prove CLI dry runs, actual synthetic audio assembly/normalization/validation, read-only inputs, runtime identity and the existing paid-render opt-in guard.
 
 Reproduce `make container-build`, `make container-smoke` and the engine's normal `make check`. Explain which files are image inputs, installation inputs, scratch and durable S3 state, and why CI builds software while production job execution can later live in AWS. Record the actual image digest and platform before deploying it; neither this image nor its dry run enforces the future job/daily budget by itself.
+
+
+## Personal worker Terraform — plan preparation, December 21, 2026
+
+Prepared a standalone Fargate Terraform root and a read-only installation inventory. Existing hosting is in us-west-2; no existing ECS/ECR installation was found. The saved foundation plan adds 15 resources, changes none and destroys none. Its task role only lists/reads the literal private-state prefix. A null image digest creates no task definition; the second reviewed pass will register the tested release after registry upload.
+
+Offline Terraform tests exercise task defaults, non-root/read-only execution, image pinning, invalid scopes/digests, foundation-only behavior, real local IAM document scope/trust and optional state KMS access. Docker smoke checks also verify the declared volume is writable by UID10001 with a read-only root. CI validates Terraform without cloud credentials. Resource creation, IAM apply authorization, actual image pull, Fargate volume behavior, task exit/logs and post-apply drift remain unverified until the reviewed deployment.
+
+Learning exercise: explain provider/resource/data/state/output; distinguish role identities; trace a dependency from VPC to task launch; explain why network addressability and inbound authorization differ; predict the two plans' resource counts; explain why deployment is not atomic and why state must survive a partial failure. Current price assumptions and teardown steps are in the Terraform walkthrough. No speech spending or production cutover is part of this slice.
+
+
+## Hosting adoption preparation — December 23, 2026
+
+The owner requested hosting ownership before deployment. Extended one root, now `infra/personal`, rather than adding modules or services. Read live S3/CloudFront configuration and prepared eight optional native imports: bucket, five bucket configuration/policy resources, distribution and OAC. The existing WAF association is kept by reference. Existing settings/tags and distribution-scoped delivery access are preserved privately; fresh defaults do not silently harden an import. Added offline tests for defaults, preservation overrides, policy boundaries, nested-prefix rejection and incomplete adoption IDs. Test provider endpoints are local-only, so unexpected import reads cannot contact AWS.
+
+Learning: import maps identities but can still propose changes. A legacy empty origin block and policy-version difference produced unwanted update proposals; remove/match them before accepting the plan. Final live plan verified: 8 imports, 15 additions, zero updates/deletions; every hosting import is a no-op, the policy is structurally identical and the distribution identity/domain are unchanged. Read-only delivery checks passed: same 72-item feed/hash, HTTP200 feed, HTTP206 audio range and HTTP403 existing private canary. Hosted CI and deployment remain separate recorded gates. Earlier worker-only saved plan is superseded. No AWS write, media copy, feed rewrite, cache invalidation, narration or publisher cutover is authorized by this preparation.
+
+
+## Applied personal installation and isolated AWS worker — December 26, 2026
+
+The owner explicitly authorized the reviewed plan, image upload, task registration and isolated test. Apply succeeded with eight hosting imports, 15 worker additions and zero updates/deletions. State is now real and must be retained privately; local backups were created on the FileVault-enabled volume. Existing hosting was not rebuilt. Built/smoked the reviewed application image, pushed it to private ECR, pulled by registry digest and verified Linux ARM64/config identity before registering one task definition.
+
+The AWS API returns explicit empty container fields. Their omission initially produced a spurious task-definition replacement plan. Declaring empty capability additions, port mappings, system controls, inherited volumes and configure_at_launch=false matched existing state; a fresh plan converged without another registration. This is a live round-trip regression check, not a fixture that merely repeats the source configuration.
+
+One Fargate task passed scratch access, private-prefix list/read and outside-list denial, exited0 and stopped. No speech request or publication occurred; zero active tasks remained. A host-side log-read timeout was recovered via another read API using the saved task identity/client token; no duplicate job was launched. Post-run Terraform has zero changes. CloudFront config, S3 policy/settings and the 72-item feed/hash were unchanged; feed200, range206 and existing private canary403 remained valid.
+
+Learning checkpoint: `.tf` is HCL configuration, interpreted by the Terraform CLI and provider. The CLI must run somewhere (local, runner or managed execution), but it is neither an always-running AWS component nor part of the podcast image. State maps local resource addresses to real identities. A successful RunTask submission is weaker evidence than exit0 plus logs, stopped status and no active tasks. Control-plane log retrieval failure is not a reason to submit a duplicate task. Step2 is complete; the next gate is private inputs/job identity, not unattended paid generation or a publisher cutover.

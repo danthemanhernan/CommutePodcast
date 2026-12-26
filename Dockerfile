@@ -28,6 +28,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHON_DOTENV_DISABLED=1
+VOLUME ["/work"]
 WORKDIR /work
 USER 10001:10001
 ENTRYPOINT ["commute-podcast", "--config", "/opt/commute/podcast.toml"]
