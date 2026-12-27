@@ -120,7 +120,7 @@ class SpeechGuard:
         self.now, self.monotonic = now, monotonic
         self.started = monotonic()
 
-    def _read(self, key: str, limit: int, *, missing: bool = False) -> tuple[dict, str | None]:
+    def _read(self, key: str, limit: int) -> tuple[dict, str]:
         try:
             result = self.client.get_object(
                 Bucket=self.state.bucket, Key=f"{self.state.prefix}/{key}"
@@ -128,7 +128,9 @@ class SpeechGuard:
             try:
                 raw = result["Body"].read(limit + 1)
                 require(len(raw) <= limit)
-                return json.loads(raw), result["ETag"]
+                etag = result["ETag"]
+                require(isinstance(etag, str) and bool(etag))
+                return json.loads(raw), etag
             finally:
                 result["Body"].close()
         except ClientError:
@@ -183,6 +185,27 @@ class SpeechGuard:
             ) from None
         return entries
 
+    def preflight(self, provider: str, model: str) -> None:
+        """Read-only readiness check; only reserve/confirm can authorize dispatch."""
+        policy = self.policy(provider, model)
+        ledger, _ = self._read(LEDGER_KEY, MAX_LEDGER)
+        entries = self._entries(ledger)
+        job = [x for x in entries.values() if x["job"] == self.job_id]
+        require(all(x["binding"] == policy.binding for x in job))
+        day = self.now().astimezone(UTC).date().isoformat()
+        for scope, selected in [
+            ("job", job),
+            ("daily", [x for x in entries.values() if x["day"] == day]),
+        ]:
+            if (
+                len(selected) >= policy.value[scope]["requests"]
+                or sum(x["characters"] for x in selected) >= policy.value[scope]["characters"]
+                or sum(x["allocation_microusd"] for x in selected)
+                + policy.value["allocation_microusd_per_request"]
+                > policy.value[scope]["allocation_microusd"]
+            ):
+                raise SpeechDenied("Speech allowance exhausted; no new request authorized.")
+
     def reserve(self, request_id: str, characters: int, provider: str, model: str) -> dict:
         require(HEX.fullmatch(request_id) is not None and positive(characters))
         policy = self.policy(provider, model)
@@ -227,7 +250,7 @@ class SpeechGuard:
                     Body=raw,
                     ContentType="application/json",
                     CacheControl="no-store",
-                    **({"IfMatch": etag} if etag else {"IfNoneMatch": "*"}),
+                    IfMatch=etag,
                 )
                 return entry
             except ClientError as error:
@@ -271,3 +294,42 @@ class SpeechGuard:
             raise SpeechDenied(
                 "Speech reservation crossed UTC days; reconcile before requesting audio."
             )
+
+
+def initialize_controls(client: Any, state: HostingSettings, disabled_policy: dict) -> dict:
+    """Operator-only first installation; never reset or replace existing controls."""
+    require(disabled_policy.get("enabled") is False and disabled_policy.get("schema_version") == 1)
+    require(len(encode(disabled_policy)) <= 16_000)
+
+    def read(key: str, limit: int) -> dict | None:
+        try:
+            response = client.get_object(Bucket=state.bucket, Key=f"{state.prefix}/{key}")
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") in {"NoSuchKey", "404"}:
+                return None
+            raise
+        try:
+            raw = response["Body"].read(limit + 1)
+            require(len(raw) <= limit)
+            return json.loads(raw)
+        finally:
+            response["Body"].close()
+
+    policy, ledger = read(POLICY_KEY, 16_000), read(LEDGER_KEY, MAX_LEDGER)
+    if policy is not None or ledger is not None:
+        require(policy == disabled_policy and ledger is not None)
+        SpeechGuard(client, state, "0" * 64)._entries(ledger)
+        return {"status": "already_initialized", "speech_enabled": False, "writes": 0}
+    for key, value in [
+        (LEDGER_KEY, {"schema_version": 1, "reservations": {}}),
+        (POLICY_KEY, disabled_policy),
+    ]:
+        client.put_object(
+            Bucket=state.bucket,
+            Key=f"{state.prefix}/{key}",
+            Body=encode(value),
+            ContentType="application/json",
+            CacheControl="no-store",
+            IfNoneMatch="*",
+        )
+    return {"status": "initialized", "speech_enabled": False, "writes": 2}

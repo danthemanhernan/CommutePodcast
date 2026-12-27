@@ -53,3 +53,29 @@ run "public_image_needs_no_registry_credentials" {
     error_message = "Public GHCR pulls need neither ECR permissions nor registry-secret permissions."
   }
 }
+
+run "private_render_writes_are_conditional_and_scoped" {
+  command = plan
+  variables {
+    enable_render_writes = true
+  }
+  assert {
+    condition = length(data.aws_iam_policy_document.task.statement) == 4 && alltrue([
+      for statement in data.aws_iam_policy_document.task.statement :
+      statement.sid == "CreatePrivateNarrationArtifacts" ? (
+        statement.actions == toset(["s3:PutObject"]) &&
+        statement.resources == toset(["arn:aws:s3:::example-private-state/private-state/series/*/narration/*"]) &&
+        one(statement.condition).variable == "s3:if-none-match" &&
+        one(one(statement.condition).values) == "*" &&
+        one(statement.condition).test == "StringEquals"
+        ) : statement.sid == "ReserveExistingSpeechLedger" ? (
+        statement.actions == toset(["s3:PutObject"]) &&
+        statement.resources == toset(["arn:aws:s3:::example-private-state/private-state/controls/speech-ledger.json"]) &&
+        one(statement.condition).variable == "s3:if-match" &&
+        one(statement.condition).test == "Null" &&
+        one(one(statement.condition).values) == "false"
+      ) : contains(["ListPrivatePrefix", "ReadPrivatePrefix"], statement.sid)
+    ])
+    error_message = "Only conditional private artifact/ledger writes may be added; never policy, input, media, feed or delete permissions."
+  }
+}

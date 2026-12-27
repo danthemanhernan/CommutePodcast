@@ -80,6 +80,11 @@ def _parser() -> argparse.ArgumentParser:
         "plan-job", help="Validate approved private inputs without speech or publication"
     )
     job.add_argument("--job-key", required=True)
+    render_job = subparsers.add_parser(
+        "render-job", help="Preflight an approved job; optional guarded private narration"
+    )
+    render_job.add_argument("--job-key", required=True)
+    render_job.add_argument("--allow-paid-tts", action="store_true")
 
     validate = subparsers.add_parser("validate", help="Validate a generated MP3 with ffprobe")
     validate.add_argument("audio", type=Path)
@@ -116,17 +121,19 @@ def main() -> None:
     if os.environ.get("AWS_EXECUTION_ENV", "").startswith("AWS_ECS") and args.command not in {
         "check-deployment",
         "plan-job",
+        "render-job",
         "validate",
     }:
-        raise SystemExit("Cloud workers currently accept read-only approved-job commands only.")
+        raise SystemExit("Cloud workers accept approved-job commands only.")
     load_dotenv()
     configure_logging()
     if args.command == "check-deployment":
         from commute_podcast.deployment_check import main as check
 
         raise SystemExit(check())
-    if args.command == "plan-job":
-        from commute_podcast.input_jobs import plan_job
+    if args.command in {"plan-job", "render-job"}:
+        from commute_podcast.input_jobs import plan_job, render_job
+        from commute_podcast.speech_controls import SpeechDenied
 
         try:
             state = HostingSettings.parse(
@@ -136,13 +143,18 @@ def main() -> None:
                 + "/"
                 + os.environ["PODCAST_CHECK_PREFIX"],
             )
-            result = plan_job(
+            operation = plan_job if args.command == "plan-job" else render_job
+            result = operation(
                 create_s3_client(),
                 state,
                 args.job_key,
                 os.environ["PODCAST_ENGINE_REVISION"],
                 os.environ["PODCAST_IMAGE_DIGEST"],
+                **({"allow_paid": args.allow_paid_tts} if args.command == "render-job" else {}),
             )
+        except SpeechDenied as error:
+            print(json.dumps({"status": "blocked", "reason": str(error), "published": False}))
+            raise SystemExit(2) from None
         except Exception as error:
             print(json.dumps({"status": "failed", "error_type": type(error).__name__}))
             raise SystemExit(1) from None

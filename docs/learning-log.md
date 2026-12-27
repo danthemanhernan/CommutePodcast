@@ -389,3 +389,13 @@ were retained through a non-destructive Terraform ownership removal. Narration s
 
 Learning target: distinguish the registry from the runtime and explain how each installer can
 run private jobs without giving a shared GitHub runner access to their AWS account.
+
+## Step 4: guarded cloud rendering
+
+Added approved-job rendering with a read-only default, a separate explicit paid flag, private-only
+finished audio/transcript and existing durable admission/recovery. Optional Terraform write scopes
+exclude policy, input and publication objects and require conditional headers. Owner initialization
+creates disabled controls once and never repairs a missing ledger by resetting it.
+
+Learning target: explain why input approval, paid request, spending policy and runtime permissions
+are separate gates. Paused AWS acceptance passed with expected exit2, unchanged controls/artifacts, zero reservations and no active tasks. All 149 source tests and 15 Terraform tests passed; IAM simulation passed11 prepared-policy cases. The write grant remains unapplied and no paid sample is authorized.

@@ -17,5 +17,5 @@ from commute_podcast.cli import main
 def test_cloud_transport_cannot_select_an_unguarded_manual_command(monkeypatch, command):
     monkeypatch.setenv("AWS_EXECUTION_ENV", "AWS_ECS_FARGATE")
     monkeypatch.setattr(sys, "argv", ["commute-podcast", "--config", "missing.toml", *command])
-    with pytest.raises(SystemExit, match="read-only approved-job commands"):
+    with pytest.raises(SystemExit, match="approved-job commands"):
         main()

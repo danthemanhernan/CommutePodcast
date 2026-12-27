@@ -15,3 +15,6 @@ delivery_prefix = "delivery"
 # Fresh installation: create hosting. Existing installs must use observed private
 # hosting inputs and import IDs; follow docs/terraform-hosting.md.
 adopt_existing_hosting = false
+
+# Prepared private-only rendering writes; leave disabled before paid acceptance.
+enable_render_writes = false

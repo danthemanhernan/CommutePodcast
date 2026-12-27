@@ -87,6 +87,11 @@ variable "runtime_secret_arns" {
     error_message = "Use uppercase environment names and complete Secrets Manager secret ARNs."
   }
 }
+variable "enable_render_writes" {
+  type        = bool
+  default     = false
+  description = "Allow conditional writes to private narration artifacts and the existing speech ledger only. Does not enable speech or grant policy/publication writes."
+}
 variable "secret_kms_key_arns" {
   type        = set(string)
   default     = []

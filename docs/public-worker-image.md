@@ -92,3 +92,5 @@ without drift. Private content now pins the same engine source; scripts and prof
 The documented one-time visibility check is complete for this package: it is anonymously readable.
 The image carries reusable code only. Narration, scheduling and publishing cutover remain gated.
 Documentation-only commits after this release do not change its pinned source identity.
+
+The next verified candidate is `worker-v0.1.0-rc.2`, adding default-read-only guarded cloud rendering. Use the exact source/digest and no-spend acceptance evidence in [Step 4](guarded-cloud-render.md#verified-no-spend-acceptance) for the current installation.

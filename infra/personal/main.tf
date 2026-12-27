@@ -160,12 +160,38 @@ data "aws_iam_policy_document" "task" {
     for_each = var.state_kms_key_arn == null ? [] : [var.state_kms_key_arn]
     content {
       sid       = "DecryptPrivateState"
-      actions   = ["kms:Decrypt"]
+      actions   = var.enable_render_writes ? ["kms:Decrypt", "kms:GenerateDataKey"] : ["kms:Decrypt"]
       resources = [statement.value]
       condition {
         test     = "StringEquals"
         variable = "kms:ViaService"
         values   = ["s3.${var.region}.amazonaws.com"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_render_writes ? [1] : []
+    content {
+      sid       = "CreatePrivateNarrationArtifacts"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.state_arn}/${var.state_read_prefix}/series/*/narration/*"]
+      condition {
+        test     = "StringEquals"
+        variable = "s3:if-none-match"
+        values   = ["*"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_render_writes ? [1] : []
+    content {
+      sid       = "ReserveExistingSpeechLedger"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.state_arn}/${var.state_read_prefix}/controls/speech-ledger.json"]
+      condition {
+        test     = "Null"
+        variable = "s3:if-match"
+        values   = ["false"]
       }
     }
   }
