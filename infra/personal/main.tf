@@ -3,19 +3,15 @@ locals {
   container_name = "worker"
   state_arn      = "arn:aws:s3:::${var.podcast_bucket}"
   # Read-only S3 acceptance; logs emit booleans, never private keys or payloads.
-  acceptance_entrypoint = ["commute-podcast", "--config", "/opt/commute/podcast.toml"]
+  acceptance_entrypoint = ["timeout", "--signal=TERM", "--kill-after=10s", "600s", "commute-podcast", "--config", "/opt/commute/podcast.toml"]
 }
 
-resource "aws_ecr_repository" "worker" {
-  tags                 = local.tags
-  name                 = var.name
-  image_tag_mutability = "IMMUTABLE"
-  force_delete         = false
-  image_scanning_configuration {
-    scan_on_push = true
-  }
-  encryption_configuration {
-    encryption_type = "AES256"
+# Existing installations retain their old ECR images for rollback. This removes
+# Terraform ownership without deleting a repository; fresh installs create none.
+removed {
+  from = aws_ecr_repository.worker
+  lifecycle {
+    destroy = false
   }
 }
 
@@ -74,7 +70,7 @@ resource "aws_security_group" "worker" {
 resource "aws_vpc_security_group_egress_rule" "https" {
   tags              = local.tags
   security_group_id = aws_security_group.worker.id
-  description       = "Pull ECR images, send logs, read S3 and call approved HTTPS providers"
+  description       = "Pull public images, send logs, read S3 and call approved HTTPS providers"
   cidr_ipv4         = "0.0.0.0/0"
   from_port         = 443
   to_port           = 443
@@ -112,16 +108,6 @@ resource "aws_iam_role" "task" {
   assume_role_policy = data.aws_iam_policy_document.task_trust.json
 }
 data "aws_iam_policy_document" "execution" {
-  statement {
-    sid       = "ECRAuthentication"
-    actions   = ["ecr:GetAuthorizationToken"]
-    resources = ["*"] # This ECR API has no resource-level scope.
-  }
-  statement {
-    sid       = "PullOwnRepository"
-    actions   = ["ecr:BatchCheckLayerAvailability", "ecr:GetDownloadUrlForLayer", "ecr:BatchGetImage"]
-    resources = [aws_ecr_repository.worker.arn]
-  }
   statement {
     sid       = "WriteOwnLogs"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -210,7 +196,7 @@ resource "aws_ecs_task_definition" "worker" {
   }
   container_definitions = jsonencode([{
     name                   = local.container_name
-    image                  = "${aws_ecr_repository.worker.repository_url}@${var.image_digest}"
+    image                  = "${var.image_repository}@${var.image_digest}"
     essential              = true
     user                   = "10001:10001"
     readonlyRootFilesystem = true

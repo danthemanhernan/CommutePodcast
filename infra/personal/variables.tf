@@ -13,7 +13,7 @@ variable "account_id" {
 variable "name" {
   type        = string
   default     = "commute-podcast-worker"
-  description = "Unique installation name, also used as the ECR repository name."
+  description = "Unique AWS installation name."
   validation {
     condition     = can(regex("^[a-z][a-z0-9-]{2,39}$", var.name))
     error_message = "Use 3–40 lowercase letters, digits and hyphens, starting with a letter."
@@ -32,11 +32,20 @@ variable "vpc_cidr" {
     error_message = "Supply an IPv4 CIDR that can be split into two subnets."
   }
 }
+variable "image_repository" {
+  type        = string
+  default     = "ghcr.io/danthemanhernan/commute-podcast-worker"
+  description = "Public GHCR repository, without a tag or digest. No registry credentials are injected."
+  validation {
+    condition     = can(regex("^ghcr[.]io/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9._-]*$", var.image_repository))
+    error_message = "Use a public ghcr.io/owner/image repository without a tag or digest."
+  }
+}
 variable "image_digest" {
   type        = string
   default     = null
   nullable    = true
-  description = "Verified ECR release digest. Null creates the foundation without a runnable task; set after pushing the tested image."
+  description = "Verified public GHCR release digest. Null creates the foundation without a runnable task."
   validation {
     condition     = var.image_digest == null || can(regex("^sha256:[0-9a-f]{64}$", var.image_digest))
     error_message = "Use an immutable sha256 image digest, not a mutable tag."

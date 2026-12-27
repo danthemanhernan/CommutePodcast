@@ -125,6 +125,29 @@ def main() -> None:
     )
     assert volume_check.returncode == 0
     result["image_declared_scratch_volume"] = "passed"
+    metadata = json.loads(
+        subprocess.check_output(["docker", "image", "inspect", args.image], text=True)
+    )[0]
+    assert metadata["Config"]["Entrypoint"][:4] == [
+        "timeout",
+        "--signal=TERM",
+        "--kill-after=10s",
+        "600s",
+    ]
+    for code in [
+        "import time;time.sleep(5);print('unexpected-completion')",
+        "import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);"
+        "time.sleep(5);print('unexpected-completion')",
+    ]:
+        stopped = run(
+            args.image,
+            ["--signal=TERM", "--kill-after=0.2s", "0.2s", "python", "-c", code],
+            entrypoint="timeout",
+            success=False,
+        )
+        assert stopped.returncode in {124, 137}
+        assert "unexpected-completion" not in stopped.stdout
+    result["process_deadline_and_kill_grace"] = "passed"
     result["plan_chunks"] = plan["chunks"]
     result["dry_run_completed"] = True
     print(json.dumps(result, indent=2))

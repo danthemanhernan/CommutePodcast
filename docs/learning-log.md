@@ -368,3 +368,24 @@ Learning checkpoint: `.tf` is HCL configuration, interpreted by the Terraform CL
 ## Approved-input connection — implementation
 
 Added a pure approved-input contract with exact Git/blob checks, stable source/profile/config/release identity and bounded private-S3 loading. The existing intake receipt is reused rather than creating another editorial database. The worker remains read-only, and the new CLI planning path never invokes speech/publication. Offline tests cover stable duplicate submissions, source/receipt/profile tampering, release mismatch, unapproved/dirty files and namespace escape. Actual real-original cloud acceptance remains pending.
+
+## Step 4: durable spending admission (local)
+
+Implemented an S3 conditional-write allowance ledger and operator policy in the intake renderer.
+Recovery tests demonstrate that saved audio is reused and uncertain outcomes stop for manual
+reconciliation. Request/character caps are hard admission bounds; dollar allocations are estimates.
+No live worker permission or narration activation changed. The container rebuild remains blocked
+on Docker frontend resolution; the cached runtime timeout binary passed TERM/KILL checks.
+
+Learning target: explain reservation-before-dispatch, pause versus in-flight requests, and why
+timeout is not evidence that retrying is free. See [the walkthrough](speech-safety.md).
+
+## Public GHCR acceptance
+
+Published a native ARM64 image after source and offline container checks. Anonymous download and
+a second local smoke check passed. AWS pulled the pinned public digest without a registry secret,
+passed read-only deployment acceptance and stopped. ECR IAM grants were removed; old ECR images
+were retained through a non-destructive Terraform ownership removal. Narration stays disabled.
+
+Learning target: distinguish the registry from the runtime and explain how each installer can
+run private jobs without giving a shared GitHub runner access to their AWS account.

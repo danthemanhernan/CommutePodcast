@@ -21,7 +21,7 @@ class OpenAITTSProvider:
         from openai import OpenAI
 
         # The application owns bounded retries; SDK retries would multiply attempts.
-        return OpenAI(max_retries=0)
+        return OpenAI(max_retries=0, timeout=45.0)
 
     def synthesize(self, text: str, destination: Path, config: VoiceConfig) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)

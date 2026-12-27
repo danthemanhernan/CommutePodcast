@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "enabled": false,
+  "policy_id": "review-required",
+  "valid_until": "1970-01-01T00:00:00Z",
+  "provider": "openai",
+  "model": "gpt-4o-mini-tts",
+  "max_request_characters": 0,
+  "allocation_microusd_per_request": 0,
+  "job": {
+    "requests": 0,
+    "characters": 0,
+    "allocation_microusd": 0,
+    "max_admission_seconds": 0
+  },
+  "daily": {
+    "requests": 0,
+    "characters": 0,
+    "allocation_microusd": 0
+  }
+}

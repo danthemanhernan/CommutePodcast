@@ -9,12 +9,6 @@ mock_provider "aws" {
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::123456789012:role/mock-worker" }
   }
-  mock_resource "aws_ecr_repository" {
-    defaults = {
-      arn            = "arn:aws:ecr:us-west-2:123456789012:repository/mock-worker"
-      repository_url = "123456789012.dkr.ecr.us-west-2.amazonaws.com/mock-worker"
-    }
-  }
   mock_resource "aws_cloudwatch_log_group" {
     defaults = { arn = "arn:aws:logs:us-west-2:123456789012:log-group:mock-worker" }
   }
@@ -39,7 +33,7 @@ run "acceptance_task_boundaries" {
     error_message = "Use a standalone Fargate-compatible task."
   }
   assert {
-    condition     = jsondecode(aws_ecs_task_definition.worker[0].container_definitions)[0].entryPoint == ["commute-podcast", "--config", "/opt/commute/podcast.toml"]
+    condition     = jsondecode(aws_ecs_task_definition.worker[0].container_definitions)[0].entryPoint == ["timeout", "--signal=TERM", "--kill-after=10s", "600s", "commute-podcast", "--config", "/opt/commute/podcast.toml"]
     error_message = "Default task must only run the finite read-only deployment acceptance."
   }
   assert {
@@ -51,7 +45,7 @@ run "acceptance_task_boundaries" {
     error_message = "Acceptance must not inject a speech key by default."
   }
   assert {
-    condition     = endswith(jsondecode(aws_ecs_task_definition.worker[0].container_definitions)[0].image, "@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    condition     = jsondecode(aws_ecs_task_definition.worker[0].container_definitions)[0].image == "ghcr.io/danthemanhernan/commute-podcast-worker@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     error_message = "Task deployment must pin the release digest."
   }
   assert {
@@ -59,8 +53,8 @@ run "acceptance_task_boundaries" {
     error_message = "Worker must expose no inbound ports and allow HTTPS egress only."
   }
   assert {
-    condition     = aws_cloudwatch_log_group.worker.retention_in_days == 14 && !aws_ecr_repository.worker.force_delete
-    error_message = "Keep bounded logs and do not force-delete release images."
+    condition     = aws_cloudwatch_log_group.worker.retention_in_days == 14
+    error_message = "Keep bounded logs."
   }
 }
 
@@ -86,6 +80,14 @@ run "foundation_cannot_launch" {
   }
   assert {
     condition     = length(aws_ecs_task_definition.worker) == 0
-    error_message = "No task definition should exist until an actual ECR digest is provided."
+    error_message = "No task definition should exist until an actual public GHCR digest is provided."
   }
+}
+
+run "reject_repository_with_tag" {
+  command = plan
+  variables {
+    image_repository = "ghcr.io/example/worker:latest"
+  }
+  expect_failures = [var.image_repository]
 }

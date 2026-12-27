@@ -31,5 +31,5 @@ ENV PATH="/opt/venv/bin:$PATH" \
 VOLUME ["/work"]
 WORKDIR /work
 USER 10001:10001
-ENTRYPOINT ["commute-podcast", "--config", "/opt/commute/podcast.toml"]
+ENTRYPOINT ["timeout", "--signal=TERM", "--kill-after=10s", "600s", "commute-podcast", "--config", "/opt/commute/podcast.toml"]
 CMD ["--help"]

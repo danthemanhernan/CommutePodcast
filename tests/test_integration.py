@@ -12,7 +12,9 @@ from commute_podcast.providers import OpenAITTSProvider
 
 
 @pytest.mark.integration
-def test_real_openai_generation_is_opt_in(tmp_path: Path) -> None:
+def test_real_openai_generation_is_opt_in(tmp_path: Path, request) -> None:
+    if not request.config.getoption("--run-paid"):
+        pytest.skip("Paid integration requires explicit --run-paid and budget authorization")
     if os.environ.get("RUN_REAL_API_TESTS") != "1":
         pytest.skip("Set RUN_REAL_API_TESTS=1 to incur a real TTS API cost")
 

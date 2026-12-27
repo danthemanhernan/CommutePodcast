@@ -31,7 +31,7 @@ def test_provider_reuses_client_and_disables_nested_retries(monkeypatch, tmp_pat
     config = load_config(Path("podcast.toml")).voice
     provider.synthesize("First", tmp_path / "one.mp3", config)
     provider.synthesize("Second", tmp_path / "two.mp3", config)
-    assert constructed == [{"max_retries": 0}]
+    assert constructed == [{"max_retries": 0, "timeout": 45.0}]
     assert [request["input"] for request in requests] == ["First", "Second"]
     assert requests[0]["model"] == config.model
     assert (tmp_path / "two.mp3").read_bytes() == b"audio"
