@@ -1,7 +1,8 @@
 # Step 4: control spending and recover safely
 
-Status: implemented and tested locally. The deployed AWS worker remains read-only; narration,
-new IAM grants, provider credentials, scheduling and publication have not been enabled.
+Status: source and container checks passed locally and in GitHub Actions. The deployed AWS worker
+remains read-only; narration, writable S3 grants, provider credentials, scheduling and publication
+have not been enabled.
 
 ## Follow one request
 
@@ -68,7 +69,7 @@ and synthetic test tones, never paid narration. Normal tests disable dotenv load
 credentials and block network connections. Paid integration tests require an explicit
 `--run-paid` option as well as their existing environment opt-in.
 
-Next, finish the rebuilt-container smoke check, connect the guarded cloud render command, and
+Next, connect the guarded cloud render command and
 review the smallest IAM and secret changes. Then review one short real sample and an explicit
 budget before enabling any paid call. Full end-to-end paid acceptance remains pending.
 
@@ -79,5 +80,4 @@ timeout cannot safely trigger a retry, and why a pause does not invalidate alrea
 
 GitHub Releases distributes files. Public GHCR now provides the proposed reusable worker image;
 ECS schedules a task and Fargate supplies compute. Private inputs remain in S3 at runtime. See
-[public image publication](public-worker-image.md). The existing deployment remains on its old
-image until the GHCR publication and read-only acceptance gates pass.
+[public image publication](public-worker-image.md). The public GHCR release passed anonymous download and read-only AWS acceptance.

@@ -13,7 +13,7 @@ The current scope is one owner and a few jobs per day. Follow [the linear plan](
 - [x] Add container build/smoke verification to CI (see PR checks for runner results).
 - [x] Prepare unified hosting/worker Terraform, offline tests and a private 8-import/15-add/0-change/0-destroy adoption plan.
 - [x] Apply the approved unified plan; verify unchanged hosting, no drift and one successful isolated Fargate task with zero active tasks afterward.
-- [ ] Bind approved private inputs and profile/config/source/engine identity to each job; verify the real-original AWS planning gate.
+- [x] Bind approved private inputs and profile/config/source/engine identity to each job; verify the real-original AWS planning gate.
 - [ ] Prove bounded narration and durable recovery with a separately approved paid sample.
 - [ ] Complete isolated end-to-end publication and a reviewed single-publisher cutover.
 - [ ] Confirm timezone/deadline and verify scheduling, alerts, pause and recovery.
@@ -462,7 +462,8 @@ rerun. Learners should distinguish role trust from resource authorization using 
 - [x] Local durable request/character/allocation limits, pause and expiry checks.
 - [x] Offline recovery tests for uncertain calls, saved audio and publication retries.
 - [x] Default offline test isolation and explicit paid-test opt-in.
-- [ ] Rebuilt container smoke acceptance and guarded cloud render command.
+- [x] Rebuilt container smoke acceptance locally and on the hosted ARM64 runner.
+- [ ] Connect the guarded cloud render command.
 - [ ] Review scoped write permissions, explicit budget and a short paid sample before activation.
 
 The deployed worker remains read-only. See [the walkthrough](docs/speech-safety.md).
@@ -472,6 +473,6 @@ The deployed worker remains read-only. See [the walkthrough](docs/speech-safety.
 
 - [x] Prepare GHCR publishing after offline source/container checks; ARM64 matches the current task.
 - [x] Prepare Terraform digest pinning without ECR pull grants or new ECR repositories.
-- [ ] Publish and verify anonymous digest pull; update the existing task after a reviewed plan.
+- [x] Publish and verify anonymous digest pull; apply the verified migration and pass read-only AWS acceptance.
 
 See [the image walkthrough](docs/public-worker-image.md).

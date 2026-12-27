@@ -1,6 +1,6 @@
 # Public worker image
 
-The proposed distribution path is:
+The distribution path is:
 
 ```mermaid
 flowchart LR
@@ -63,7 +63,7 @@ deliberate retained resource, not an active second publication pipeline; later d
    are expected. S3, CloudFront, private S3 grants and networking must retain their behavior.
 3. Apply the reviewed plan, then run only the read-only deployment/input-planning task. Require
    exit zero and a matching digest/source revision. No narration key or write grants are added.
-4. Keep the previous task revision and old ECR image until acceptance. Rolling back requires
+4. Record the previous task definition and retain the old ECR image until acceptance. Terraform may deregister the old task revision; rollback can require re-registering that definition. Rolling back also requires
    restoring ECR execution-role pull permissions as well as choosing the old task/image.
 
 Publication does not enable narration, scheduling or automatic installation upgrades. Each
@@ -72,3 +72,23 @@ in a coordinated change; do not silently change an approved job's source identit
 
 Learning target: distinguish build/publish permissions from runtime permissions and explain why
 a public code image can process private input without making the input public.
+
+## Verified first release
+
+`worker-v0.1.0-rc.1` published source `d85ce6c7e4b1d5cce98600be271d973267c9b589` as:
+
+```text
+ghcr.io/danthemanhernan/commute-podcast-worker@sha256:42032222221aca8337cf04b8d20eaabab1dd0e29c553dbc166c4ff46f9f1f709
+```
+
+[The publishing run](https://github.com/danthemanhernan/CommutePodcast/actions/runs/51998225768)
+passed source checks (128 tests, one paid test skipped) and the offline ARM64 container smoke test.
+An anonymous manifest request and a Docker pull with an empty registry configuration both passed.
+The downloaded image passed the local offline smoke test as well. The personal installation's
+read-only Fargate acceptance exited zero using that exact digest, verified allowed private reads
+and denied an outside-prefix list attempt, and left zero running tasks. Terraform converged
+without drift. Private content now pins the same engine source; scripts and profiles are unchanged.
+
+The documented one-time visibility check is complete for this package: it is anonymously readable.
+The image carries reusable code only. Narration, scheduling and publishing cutover remain gated.
+Documentation-only commits after this release do not change its pinned source identity.

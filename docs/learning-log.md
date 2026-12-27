@@ -379,3 +379,13 @@ on Docker frontend resolution; the cached runtime timeout binary passed TERM/KIL
 
 Learning target: explain reservation-before-dispatch, pause versus in-flight requests, and why
 timeout is not evidence that retrying is free. See [the walkthrough](speech-safety.md).
+
+## Public GHCR acceptance
+
+Published a native ARM64 image after source and offline container checks. Anonymous download and
+a second local smoke check passed. AWS pulled the pinned public digest without a registry secret,
+passed read-only deployment acceptance and stopped. ECR IAM grants were removed; old ECR images
+were retained through a non-destructive Terraform ownership removal. Narration stays disabled.
+
+Learning target: distinguish the registry from the runtime and explain how each installer can
+run private jobs without giving a shared GitHub runner access to their AWS account.
