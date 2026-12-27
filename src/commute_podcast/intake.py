@@ -193,37 +193,37 @@ class CheckpointSpeech:
 
 def render_intake(
     client: Any,
-    hosting: HostingSettings,
+    hosting: HostingSettings | None,
     state: HostingSettings,
     series: str,
     episode: str,
     config: AppConfig,
     *,
     factory=OpenAITTSProvider,
+    stage: bool = True,
+    allow_paid: bool = True,
+    expected_source: Script | None = None,
 ) -> dict:
     if factory is OpenAITTSProvider and config.voice.provider != "openai":
         raise SeriesError("The selected speech provider is not installed.")
-    verify_private(hosting, state)
+    if stage and hosting is None:
+        raise SeriesError("Staging requires a separate delivery destination.")
+    if hosting is not None:
+        verify_private(hosting, state)
     root = _root(series)
     episode = _id(episode)
     receipt = _find(client, state, f"{root}/inbox/{episode}.json")
     if receipt is None:
         raise SeriesError("No verified transcript for this episode.")
     stored = Script(**json.loads(receipt[0]))
+    if expected_source is not None and stored != expected_source:
+        raise SeriesError("The approved original changed; no narration authorized.")
     source = _get(client, state, f"{root}/sources/{stored.sha256}.md")
     if source is None:
         raise SeriesError("The original Markdown attachment is missing.")
     script, narration = Script.parse(stored.filename, source[0])
     if script != stored or script.episode_id != episode:
         raise SeriesError("Transcript metadata or content hash does not match.")
-    descriptor = _find(client, state, f"{root}/episodes/{episode}.json")
-    if descriptor is not None:
-        return {
-            "episode_id": episode,
-            "status": "already_staged",
-            "speech_requests": 0,
-            "duration": json.loads(descriptor[0])["duration"],
-        }
     # Lock recording settings for this episode before making any paid request.
     profile = {
         "revision": 1,
@@ -239,8 +239,20 @@ def render_intake(
     }
     profile_bytes = json.dumps(profile, sort_keys=True).encode()
     job = f"{root}/narration/{episode}"
-    _put_once(client, state, f"{job}/profile.json", profile_bytes, "application/json")
     guard = SpeechGuard(client, state, digest(json.dumps([job, digest(profile_bytes)]).encode()))
+    if not allow_paid:
+        guard.preflight(config.voice.provider, config.voice.model)
+        return {"status": "ready", "speech_requests": 0, "published": False}
+    if stage:
+        descriptor = _find(client, state, f"{root}/episodes/{episode}.json")
+        if descriptor is not None:
+            return {
+                "episode_id": episode,
+                "status": "already_staged",
+                "speech_requests": 0,
+                "duration": json.loads(descriptor[0])["duration"],
+            }
+    _put_once(client, state, f"{job}/profile.json", profile_bytes, "application/json")
     provider = CheckpointSpeech(client, state, job, factory, guard=guard)
     with TemporaryDirectory() as directory:
         folder = Path(directory)
@@ -268,6 +280,23 @@ def render_intake(
             ),
             encoding="utf-8",
         )
+        if not stage:
+            _put_once(
+                client,
+                state,
+                f"{job}/transcript.txt",
+                audio.with_suffix(".transcript.txt").read_bytes(),
+                "text/plain; charset=utf-8",
+            )
+            return {
+                "status": "rendered_private",
+                "speech_requests": provider.requested,
+                "reused_chunks": provider.reused,
+                "reused_finished": final is not None,
+                "duration": round(duration, 3),
+                "published": False,
+            }
+        assert hosting is not None
         release = datetime.combine(date.fromisoformat(script.date), time(6, 30), EPISODE_TIMEZONE)
         release_list = folder / "releases.toml"
         release_list.write_text(

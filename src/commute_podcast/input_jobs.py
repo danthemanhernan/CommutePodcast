@@ -1,4 +1,4 @@
-"""Versioned approved inputs for a read-only worker; no speech or publication path."""
+"""Versioned approved inputs for planning and guarded private narration."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from commute_podcast.chunking import chunk_script
-from commute_podcast.config import load_config
+from commute_podcast.config import AppConfig, load_config
 from commute_podcast.episode import apply_pronunciation_replacements, estimate_minutes
-from commute_podcast.intake import Script, digest, intake_script
+from commute_podcast.intake import Script, digest, intake_script, render_intake
 from commute_podcast.publishing import HostingSettings
 from commute_podcast.series import _put_once
 
@@ -205,12 +205,12 @@ def read_private(client: Any, state: HostingSettings, key: str, limit: int) -> b
         response["Body"].close()
 
 
-def plan_job(
+def _verified_job(
     client: Any, state: HostingSettings, key: str, engine_revision: str, image_digest: str
-) -> dict:
+) -> tuple[dict, AppConfig, str]:
     require(re.fullmatch(r"jobs/[0-9a-f]{64}\.json", key) is not None)
     job = json.loads(read_private(client, state, key, MAX_JOB))
-    listener = validate_job(job, engine_revision, image_digest)
+    validate_job(job, engine_revision, image_digest)
     require(key == f"jobs/{job['job_id']}.json")
     identity = job["identity"]
     original = Script(**identity["source"])
@@ -233,11 +233,19 @@ def plan_job(
         narration = apply_pronunciation_replacements(
             narration, config.generation.pronunciation_replacements
         )
-        chunks = chunk_script(
-            narration,
-            target=config.generation.target_chunk_characters,
-            maximum=config.generation.max_chunk_characters,
-        )
+    return job, config, narration
+
+
+def plan_job(
+    client: Any, state: HostingSettings, key: str, engine_revision: str, image_digest: str
+) -> dict:
+    job, config, narration = _verified_job(client, state, key, engine_revision, image_digest)
+    listener = profile(job["inputs"]["profile"])
+    chunks = chunk_script(
+        narration,
+        target=config.generation.target_chunk_characters,
+        maximum=config.generation.max_chunk_characters,
+    )
     return {
         "status": "validated",
         "job_id": job["job_id"],
@@ -249,3 +257,32 @@ def plan_job(
         "speech_requests": 0,
         "published": False,
     }
+
+
+def render_job(
+    client: Any,
+    state: HostingSettings,
+    key: str,
+    engine_revision: str,
+    image_digest: str,
+    *,
+    allow_paid: bool = False,
+    factory=None,
+) -> dict:
+    """Default is read-only preflight; opt-in rendering writes private artifacts only."""
+    job, config, _ = _verified_job(client, state, key, engine_revision, image_digest)
+    identity = job["identity"]
+    result = render_intake(
+        client,
+        None,
+        state,
+        identity["series"],
+        identity["source"]["episode_id"],
+        config,
+        stage=False,
+        allow_paid=allow_paid,
+        expected_source=Script(**identity["source"]),
+        **({"factory": factory} if factory is not None else {}),
+    )
+    # Never log titles, private keys, profile bodies or source text.
+    return {"job_id": job["job_id"], **{k: v for k, v in result.items() if k != "episode_id"}}

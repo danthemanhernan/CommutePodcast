@@ -463,7 +463,9 @@ rerun. Learners should distinguish role trust from resource authorization using 
 - [x] Offline recovery tests for uncertain calls, saved audio and publication retries.
 - [x] Default offline test isolation and explicit paid-test opt-in.
 - [x] Rebuilt container smoke acceptance locally and on the hosted ARM64 runner.
-- [ ] Connect the guarded cloud render command.
+- [x] Connect guarded cloud render-job with read-only default and private-only output.
+- [x] Prepare conditional private artifact/ledger write permissions and disabled controls.
+- [ ] Verify paused cloud preflight on real approved inputs without paid narration.
 - [ ] Review scoped write permissions, explicit budget and a short paid sample before activation.
 
 The deployed worker remains read-only. See [the walkthrough](docs/speech-safety.md).

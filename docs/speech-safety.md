@@ -53,12 +53,9 @@ deadline and does not guarantee that provider-side processing stopped. Claims an
 ## Permissions and activation boundary
 
 The worker will need reads of the policy and scoped writes to the ledger, claims and audio before
-paid operation. It must **not** receive permission to change its own policy. Those grants are not
-part of this local change. The deployed task still has read-only S3 access and no speech secret.
+paid operation. It must **not** receive permission to change its own policy. Those grants remain disabled in the live installation. The deployed task still has read-only S3 access and no speech secret. Optional conditional private render writes are prepared in Terraform and remain disabled.
 
-The durable intake renderer now uses these controls. The AWS CLI allowlist still admits only
-planning/validation commands: a guarded `render-job` path remains to be connected before the paid
-gate. Legacy local generation commands do not use this ledger and must not be used for unattended
+The durable intake renderer now uses these controls. The AWS CLI allowlist also admits guarded `render-job`, which defaults to read-only preflight and saves audio privately only after explicit paid opt-in and admission. See [the cloud walkthrough](guarded-cloud-render.md). Legacy local generation commands do not use this ledger and must not be used for unattended
 operation. These controls do not cap every API key or every manual command in an account.
 
 ## Recovery evidence and next steps
@@ -69,8 +66,7 @@ and synthetic test tones, never paid narration. Normal tests disable dotenv load
 credentials and block network connections. Paid integration tests require an explicit
 `--run-paid` option as well as their existing environment opt-in.
 
-Next, connect the guarded cloud render command and
-review the smallest IAM and secret changes. Then review one short real sample and an explicit
+The guarded cloud render command and optional private write scope are prepared. Next review one short real sample, the smallest secret/write activation changes, and an explicit
 budget before enabling any paid call. Full end-to-end paid acceptance remains pending.
 
 After this step you should be able to explain why a reservation precedes a provider call, why a

@@ -259,3 +259,6 @@ locally; paid cloud narration remains disabled. Normal tests cannot opt into pai
 environment variables alone; paid integration also requires the explicit `--run-paid` pytest option.
 
 The worker image is moving to [public GHCR](docs/public-worker-image.md), keeping private inputs outside the image and removing registry credentials from installations.
+
+[Step 4: guarded cloud rendering](docs/guarded-cloud-render.md) connects approved jobs to private
+audio recovery. Rendering defaults to read-only preflight; spending and runtime write grants stay disabled.
