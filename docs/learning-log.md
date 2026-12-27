@@ -398,4 +398,4 @@ exclude policy, input and publication objects and require conditional headers. O
 creates disabled controls once and never repairs a missing ledger by resetting it.
 
 Learning target: explain why input approval, paid request, spending policy and runtime permissions
-are separate gates. Cloud paused acceptance is the next check; no paid sample is authorized.
+are separate gates. Paused AWS acceptance passed with expected exit2, unchanged controls/artifacts, zero reservations and no active tasks. All 149 source tests and 15 Terraform tests passed; IAM simulation passed11 prepared-policy cases. The write grant remains unapplied and no paid sample is authorized.

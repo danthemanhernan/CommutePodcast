@@ -83,3 +83,29 @@ successful outcome of this test, not a failed narration attempt.
 After this step, explain the four independent gates: approved input, explicit paid request,
 owner-controlled allowance, and runtime permissions/credential. Next comes a separately budgeted
 short paid sample; scheduling and publisher cutover remain later work.
+
+## Verified no-spend acceptance
+
+Release candidate `worker-v0.1.0-rc.2` contains engine source
+`c3edb5d0988ca6f16fb662268f17b9a59a3a1a3c`, published as:
+
+```text
+ghcr.io/danthemanhernan/commute-podcast-worker@sha256:50b8aa41ddb96a09f992a5555adefb4cbb9b6bd306769e803469540bc4c60b31
+```
+
+[Publication and offline container checks](https://github.com/danthemanhernan/CommutePodcast/actions/runs/52140979549)
+passed, as did source checks (149 tests; one paid integration skipped), Terraform validation and
+15 offline tests. Anonymous image download and a second local container smoke check passed.
+AWS IAM simulation passed 11 scope/conditional-write cases for the prepared policy; it made no
+S3 writes and did not apply that grant.
+
+The deployed command then processed a real committed approved input through preflight with no
+paid flag and no provider secret. It returned `blocked` / `Speech is paused; no new request
+authorized.`, exited 2 as expected and stopped. Policy, ledger and narration artifacts were
+unchanged; reservations remained zero and no active tasks remained. Terraform reported no drift.
+The private engine pin matches the image; original script/profile/config remain unchanged.
+
+The minimal write plan is prepared but unapplied. Live runtime access stays read-only; the policy
+stays disabled, expired and all-zero. No paid narration call was made. Documentation-only follow-ups
+do not change the release's pinned engine identity. Next is review of a short sample, its explicit
+budget, the provider secret selection and the prepared write grant before any paid acceptance.
