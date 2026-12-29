@@ -28,7 +28,7 @@ makes one total attempt, with 5-second connect and 45-second read timeouts. Stre
 
 ## Price comparison for this project's scale
 
-Published rates checked December 27, 2026; usage prices exclude free credits, taxes, subscriptions,
+Published rates checked December 29, 2026; usage prices exclude free credits, taxes, subscriptions,
 AWS compute/hosting and negotiated enterprise discounts. These are practical options reviewed,
 not an exhaustive ranking of every commercial or self-hosted model.
 
@@ -84,3 +84,12 @@ Explain which code is the stable contract, which module owns provider-specific o
 AWS permissions can enable paid behavior without an API key, and why the app's budget is distinct
 from account billing. The next gate is one approved listening sample, followed by any separately
 approved full-episode acceptance; no public staging or schedule is part of this change.
+
+## Verified candidate
+
+`worker-v0.1.0-rc.3` packages source `95ae6b3f22d2ed9f5d1711b88746b237155750c2`.
+[The hosted publication](https://github.com/danthemanhernan/CommutePodcast/actions/runs/52427565173)
+passed source checks (162 passed, one paid integration skipped) and offline ARM64 container checks.
+Terraform validate and 17 offline tests passed. An anonymous download of the exact digest passed
+the same local offline container smoke check. The candidate is not deployed or activated.
+No paid API call or live AWS permission/configuration change was made by this adapter update.
