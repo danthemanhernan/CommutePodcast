@@ -68,6 +68,7 @@ def main() -> None:
     help_result = run(args.image, ["--help"])
     assert "render-intake" in help_result.stdout
     assert "render-job" in help_result.stdout
+    assert "publish-job" in help_result.stdout
     plan = json.loads(run(args.image, ["plan", "/opt/commute/examples/pilot.md"]).stdout)
     assert plan["chunks"] > 0 and plan["words"] > 0
     dry = json.loads(

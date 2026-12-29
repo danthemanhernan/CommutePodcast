@@ -1,5 +1,10 @@
 # Adopt the working podcast hosting with Terraform
 
+> Hosting adoption is complete and unchanged. [Current status](current-status.md) supersedes the
+> original pre-apply snapshot below. Do not reuse an old saved plan; generate a fresh plan against
+> current state. Public GHCR replaced ECR; there are 23 managed objects now.
+
+
 ## Deployment status — December 26, 2026
 
 The owner-approved plan was applied: eight existing hosting objects imported, 15 worker-foundation objects added, zero updates/deletions. The subsequent task-definition registration and isolated Fargate test passed. A final no-change plan and read-only delivery checks confirmed the existing distribution/configuration, bucket policy/settings and 72-item feed stayed intact. See [deployment evidence](terraform-worker.md#verified-deployment-evidence--december-26-2026).
@@ -57,7 +62,7 @@ The December 23, 2026 live plan met this gate: all eight imports individually ha
 
 All subsequent adoption plans must meet the same gate. The 15 additions are the previously reviewed worker foundation. After image upload, a separate plan adds one task definition with the verified release digest.
 
-The original worker-only foundation plan is superseded. Do not apply it. The current private saved plan is `hosting-adoption.tfplan`, generated with observed hosting inputs and the same explicit private local-state path. See [the deployment walkthrough](terraform-worker.md) for the exact init/plan/apply sequence, costs and storage precautions. No import or cloud write happens during plan; the first deployment apply would record imports and create the reviewed worker foundation together.
+The original worker-only foundation plan is superseded. Do not apply it. The historical pre-adoption saved plan was `hosting-adoption.tfplan`, generated with observed hosting inputs and the same explicit private local-state path. See [the deployment walkthrough](terraform-worker.md) for the exact init/plan/apply sequence, costs and storage precautions. No import or cloud write happens during plan; the first deployment apply would record imports and create the reviewed worker foundation together.
 
 Stop if the plan proposes any hosting update, replacement, deletion, new bucket/distribution, unexpected worker permission or extra resource. Resolve the configuration mismatch and regenerate the plan. Before apply, recheck that the saved plan is current. After the approved apply, require a fresh no-change plan and verify the same feed URL, item identity, byte-range delivery and private-state boundary. Reading the feed before/after planning proves no feed rewrite by this preparation; it does not prove future apply behavior in advance.
 

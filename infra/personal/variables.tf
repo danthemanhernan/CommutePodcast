@@ -123,3 +123,23 @@ variable "engine_revision" {
     error_message = "Use the full engine commit SHA."
   }
 }
+
+variable "isolated_publish_id" {
+  type        = string
+  default     = null
+  nullable    = true
+  description = "Optional literal acceptance destination ID. Never selects the production feed."
+  validation {
+    condition     = var.isolated_publish_id == null || can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", var.isolated_publish_id))
+    error_message = "Use a literal lowercase acceptance ID without slashes or wildcards."
+  }
+}
+variable "enable_isolated_publish_writes" {
+  type        = bool
+  default     = false
+  description = "Allow conditional saved-audio publication only in the selected acceptance prefixes. No narration, ledger or production writes."
+  validation {
+    condition     = !var.enable_isolated_publish_writes || (var.isolated_publish_id != null && !var.enable_render_writes && !var.enable_polly_speech)
+    error_message = "Isolated publishing requires an explicit acceptance ID and disabled speech/render-write flags."
+  }
+}

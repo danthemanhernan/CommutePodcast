@@ -12,6 +12,9 @@ mock_provider "aws" {
   mock_resource "aws_cloudwatch_log_group" {
     defaults = { arn = "arn:aws:logs:us-west-2:123456789012:log-group:mock-worker" }
   }
+  mock_resource "aws_cloudfront_distribution" {
+    defaults = { domain_name = "example.cloudfront.net" }
+  }
   mock_resource "aws_security_group" {
     defaults = { ingress = [], egress = [] }
   }
@@ -90,4 +93,19 @@ run "reject_repository_with_tag" {
     image_repository = "ghcr.io/example/worker:latest"
   }
   expect_failures = [var.image_repository]
+}
+
+run "isolated_destination_is_explicit_in_task" {
+  command = plan
+  variables {
+    isolated_publish_id = "publish-test"
+    delivery_prefix     = "delivery"
+  }
+  assert {
+    condition = contains(
+      jsondecode(aws_ecs_task_definition.worker[0].container_definitions)[0].environment,
+      { name = "PODCAST_PUBLISH_S3_URI", value = "s3://example-private-state/delivery/acceptance/publish-test" }
+    )
+    error_message = "The command must receive only the explicit isolated destination, never production defaults."
+  }
 }

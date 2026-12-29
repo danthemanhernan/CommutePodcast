@@ -1,5 +1,10 @@
 # Learning log
 
+> Current personal installation: [status](current-status.md).
+> Older version maps and dated entries below are historical; queues/databases/MCP remain deferred.
+> Steps 1–4 and isolated saved-audio publication passed. Production cutover/scheduling remain pending.
+
+
 Use one entry per meaningful vertical slice. Keep answers short and concrete; link commits, test
 output, manifests, diagrams, or screenshots as evidence.
 
@@ -411,3 +416,29 @@ Compared published usage rates and chose Neural as the initial AWS-native listen
 Standard remains cheaper in the same backend. Runtime synthesis permission is prepared but off,
 and live configuration and paid calls remain unchanged. Explain registry selection versus runtime
 permission, character pricing versus token pricing, and advisory full-plan checks versus per-call CAS.
+
+## Saved-audio isolated publishing acceptance
+
+Imported the approved full Polly recording using existing stage/publish functions. A scoped
+operator client limited operations to new test delivery/private catalog prefixes. RSS/transcript
+HTTPS 200 and MP3 range 206 passed; repeated publish was unchanged with stable GUID. Production
+72-item RSS bytes/ETag and speech controls stayed identical. No speech provider was constructed.
+This proves saved-audio delivery, not a deployed AWS publishing command or production cutover.
+Explain why a publisher can recover without narration, why RSS is written last, and why distinct
+execution permissions and publishing authority matter. Device acceptance is the next check.
+
+## AWS saved-audio publication implementation
+
+The publisher accepts only a hash-addressed private manifest and a deployment-selected acceptance
+destination. It verifies saved recording/transcript bytes before invoking existing stage/publish
+functions, with no speech dependency. Terraform keeps publication independent of disabled
+render/Polly flags. A first feed is discovered using a prefix-scoped list, preserving narrow IAM.
+Tests cover safe rejection and restart after RSS failure; cloud acceptance follows image review.
+
+## AWS saved-audio publication acceptance
+
+Three separate finite Fargate tasks passed validation, isolated write and fresh-task no-op retry.
+The test show label changed, while URL/GUID/media stayed stable. Production RSS bytes/ETag and
+paused speech policy/ledger stayed identical. No narration occurred; temporary test writes were
+removed and a final no-drift plan passed. This proves manual cloud publishing, not production
+authority cutover or unattended scheduling. The owner already accepted test-feed device playback.

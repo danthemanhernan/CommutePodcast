@@ -1,31 +1,47 @@
-# Architecture and evolution
+# Current architecture
 
-The local CLI, future worker, and future MCP server must depend on `podcast_core` behavior rather
-than duplicating it. Provider implementations sit behind the `SpeechProvider` protocol.
+[Operational status and permissions](current-status.md) · [Linear completion plan](personal-installation-plan.md)
 
-## Stage 1 — local
+```mermaid
+flowchart LR
+  CI[GitHub Actions: code checks + image build] --> GHCR[Public GHCR: pinned image]
+  Git[Private Git: profiles + topics + approved scripts] --> Op[Operator: approve + submit]
+  subgraph AWS[AWS account]
+    S3P[(S3 private inputs + policy + ledger + checkpoints)]
+    F[ECS / Fargate: renderer + ffmpeg]
+    Pub[ECS / Fargate: publish-job · same image]
+    T[SpeechProvider adapter]
+    Polly[Amazon Polly: approved paid runs only]
+    Log[CloudWatch: 14-day logs]
+    S3D[(S3 delivery: production + isolated test directories)]
+    CF[CloudFront OAC + existing WAF]
+    F --> T --> Polly
+    F --> Log
+    S3P <--> F
+    S3P -->|saved MP3 + transcript| Pub
+    Pub -->|isolated acceptance only| S3D
+    S3D --> CF
+  end
+  GHCR --> F
+  Op --> S3P
+  Op -. manual task launch .-> F
+  Op -. approved publish-job .-> Pub
+  Legacy[Existing GitHub production publisher] --> S3D
+  CF --> App[Podcast app]
+  Agent[Planned replaceable agent / Dot adapter] -. future submit .-> Op
+```
 
-`script -> chunker -> TTS provider -> ffmpeg -> MP3 + manifest`
+S3 cards are separate prefixes in one bucket. GHCR and GitHub are outside AWS. The speech adapter
+is code inside the worker, not a dedicated platform service. Polly is the selected backend; the
+explicit legacy OpenAI adapter remains compatible. Agent integration is planned and replaceable.
+Spending is paused and the worker role is currently read-only. Paid runs temporarily require the
+explicit command, owner policy/allowance and narrow runtime grants together.
 
-## Stage 2 — transcript library and provider evaluation
+Saved-audio publication first ran locally, then passed AWS `publish-job` validation/write/retry
+using a separate finite task from the same image. IAM restricted writes to the existing acceptance
+destination; temporary grants were removed afterward. Existing production publication is a
+separate authority and remained unchanged. One-writer cutover and scheduling remain pending. SQS,
+DynamoDB, remote MCP and always-running services are optional deferred designs, not deployed parts.
 
-`content/episodes/*.md -> validator -> shared evaluation script -> provider adapters -> comparable MP3 samples`
-
-Transcripts and source citations are durable repository inputs. Generated audio remains a local
-artifact and is ignored by Git. The same transcript must be usable with every provider so listening
-comparisons measure provider behavior rather than editorial differences.
-
-## Stage 2 — cloud worker
-
-`SQS job -> container worker -> TTS provider -> S3 object + DynamoDB status`
-
-## Stage 3 — MCP
-
-The remote server should expose `generate_podcast`, `get_podcast_status`, `get_podcast_episode`,
-and `list_podcast_voices`. Generation must be asynchronous; the MCP request returns a job ID rather
-than holding a connection open for an entire episode.
-
-## Stage 4 — automation
-
-EventBridge schedules research and script generation. A completed episode updates a private RSS
-feed distributed through CloudFront or time-limited S3 URLs.
+The local graphical snapshot lives under `docs/diagrams/current-run/` when present. Historical
+maps are marked superseded. Never publish installation identifiers or possession-based feed URLs.

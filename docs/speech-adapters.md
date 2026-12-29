@@ -9,8 +9,7 @@ means adding its adapter and registry entry, not another service, container or o
 
 Use [the Polly example configuration](../examples/podcast.polly.toml): provider `polly`, model/engine
 `neural`, voice `Matthew`, format `mp3`, instructions empty. `standard` is also supported for a lower
-price. Neural is the initial listening-test recommendation, not a claim that its quality has already
-passed acceptance. Polly does not support OpenAI-style free-form voice instructions; the adapter
+price. Neural / Matthew passed owner listening approval on the short sample and full episode. Polly does not support OpenAI-style free-form voice instructions; the adapter
 rejects them rather than silently ignoring them. Pronunciation replacements remain shared pipeline
 behavior. No automatic vendor/engine fallback is performed.
 
@@ -48,7 +47,7 @@ workflow and checking reading fidelity. Sources: [model rates](https://developer
 [audio accounting](https://developers.openai.com/api/docs/guides/voice-latency-cost).
 
 Polly Standard and Google WaveNet tie for the lowest reviewed unit price. Polly Neural is the
-recommended first sample because it fits the episode target while reusing the AWS stack. Changing
+selected provider because it fits the episode target while reusing the AWS stack. Changing
 from Neural to Standard later needs a reviewed configuration/policy change, not another adapter.
 
 ## Budget and permissions remain separate approvals
@@ -69,27 +68,28 @@ it does not grant other Polly operations. This is paid-service access even thoug
 the operation as Read. IAM does not constrain the engine: reviewed config, policy binding and adapter
 validation do that. No Secrets Manager key/injection or execution-role secret grant is needed.
 
-No live flag, policy, image, input pin or voice is changed by selecting this proposed migration.
-Keep AWS synthesis and private writes off until the sample and activation are explicitly approved.
-The prepared sample uses a fresh recording identity; never overwrite existing provider checkpoints.
+The migration was separately approved and deployed. One short sample and one six-request full
+episode completed with Polly Neural / Matthew. The full episode reserved $0.30 of its $0.45
+allowance; estimated synthesis was $0.229568. Actual invoice cost is unverified. Temporary synthesis
+and render-write grants were removed afterward and the policy was paused. Publication reused
+saved audio and did not re-enable these grants. See [current status](current-status.md).
 
-## Verification and learning target
-
-Offline tests cover selection without credentials, standard/neural request shape, no SDK retries,
-stream closure, unsupported settings, boundary splitting without dropped words, mock private
-rendering, paused saved-audio recovery and whole-episode budget rejection before a first request.
-No real synthesis quality or provider availability is claimed without the separately approved test.
+## What to understand
 
 Explain which code is the stable contract, which module owns provider-specific options/limits, why
 AWS permissions can enable paid behavior without an API key, and why the app's budget is distinct
-from account billing. The next gate is one approved listening sample, followed by any separately
-approved full-episode acceptance; no public staging or schedule is part of this change.
+from account billing. Sample and full-episode acceptance passed. Isolated-feed device acceptance and AWS publish-only integration have passed; the current gate
+is reviewed production writer cutover, with scheduling deferred.
 
-## Verified candidate
+## Verified deployed release
 
-`worker-v0.1.0-rc.3` packages source `95ae6b3f22d2ed9f5d1711b88746b237155750c2`.
+The narration-acceptance release `worker-v0.1.0-rc.3` packages source `95ae6b3f22d2ed9f5d1711b88746b237155750c2`.
 [The hosted publication](https://github.com/danthemanhernan/CommutePodcast/actions/runs/52427565173)
 passed source checks (162 passed, one paid integration skipped) and offline ARM64 container checks.
 Terraform validate and 17 offline tests passed. An anonymous download of the exact digest passed
-the same local offline container smoke check. The candidate is not deployed or activated.
-No paid API call or live AWS permission/configuration change was made by this adapter update.
+the same local offline container smoke check. The release is deployed. Subsequent explicitly approved acceptance made the paid calls described
+above; runtime spending and writes are disabled again. Historical pre-activation evidence does not
+describe current acceptance status.
+
+A later publishing-only image retains this adapter unchanged. See [current status](current-status.md)
+for the deployed digest; all speech permissions remain disabled.

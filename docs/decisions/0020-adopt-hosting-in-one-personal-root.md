@@ -1,5 +1,9 @@
 # 0020 — Adopt hosting and worker in one personal Terraform root
 
+> Partially superseded: [ADR 0023](0023-public-ghcr-worker.md) replaces ECR with public GHCR.
+> Current state has 23 managed objects; the original counts/release procedure below record history.
+
+
 Status: applied with owner authorization December 26, 2026. Hosting imports were no-ops; isolated Fargate acceptance and final no-change plan passed.
 
 The owner requested S3/CloudFront ownership before worker deployment, while retaining a minimal, understandable personal installation. Extend the existing root and rename it to `infra/personal`. Do not split it into reusable modules, copy recordings, replace distributions or create a separate hosting stack. Keep the finite-worker/no-service decision from ADR 0019; supersede that ADR's exclusion of hosting ownership.

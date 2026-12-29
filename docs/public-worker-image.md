@@ -1,5 +1,9 @@
 # Public worker image
 
+> Current state: [installation status](current-status.md). Earlier registry migration evidence below is historical.
+> The rc.3 Polly sample/full run and isolated saved-audio publication have since passed; spending is paused again.
+
+
 The distribution path is:
 
 ```mermaid
@@ -93,4 +97,4 @@ The documented one-time visibility check is complete for this package: it is ano
 The image carries reusable code only. Narration, scheduling and publishing cutover remain gated.
 Documentation-only commits after this release do not change its pinned source identity.
 
-The next verified candidate is `worker-v0.1.0-rc.2`, adding default-read-only guarded cloud rendering. Use the exact source/digest and no-spend acceptance evidence in [Step 4](guarded-cloud-render.md#verified-no-spend-acceptance) for the current installation.
+The historical next candidate was `worker-v0.1.0-rc.2`, adding default-read-only guarded cloud rendering. Use the exact source/digest and no-spend acceptance evidence in [Step 4](guarded-cloud-render.md#verified-no-spend-acceptance) for the current installation.

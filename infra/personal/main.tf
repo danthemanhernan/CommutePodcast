@@ -1,7 +1,10 @@
 locals {
-  tags           = { Project = var.name, ManagedBy = "Terraform", Purpose = "personal-worker" }
-  container_name = "worker"
-  state_arn      = "arn:aws:s3:::${var.podcast_bucket}"
+  tags              = { Project = var.name, ManagedBy = "Terraform", Purpose = "personal-worker" }
+  container_name    = "worker"
+  isolated_delivery = var.isolated_publish_id == null ? null : "${var.delivery_prefix}/acceptance/${var.isolated_publish_id}"
+  isolated_catalog  = var.isolated_publish_id == null ? null : "${var.state_read_prefix}/acceptance/${var.isolated_publish_id}"
+
+  state_arn = "arn:aws:s3:::${var.podcast_bucket}"
   # Read-only S3 acceptance; logs emit booleans, never private keys or payloads.
   acceptance_entrypoint = ["timeout", "--signal=TERM", "--kill-after=10s", "600s", "commute-podcast", "--config", "/opt/commute/podcast.toml"]
 }
@@ -173,7 +176,7 @@ data "aws_iam_policy_document" "task" {
     for_each = var.state_kms_key_arn == null ? [] : [var.state_kms_key_arn]
     content {
       sid       = "DecryptPrivateState"
-      actions   = var.enable_render_writes ? ["kms:Decrypt", "kms:GenerateDataKey"] : ["kms:Decrypt"]
+      actions   = (var.enable_render_writes || var.enable_isolated_publish_writes) ? ["kms:Decrypt", "kms:GenerateDataKey"] : ["kms:Decrypt"]
       resources = [statement.value]
       condition {
         test     = "StringEquals"
@@ -208,6 +211,71 @@ data "aws_iam_policy_document" "task" {
       }
     }
   }
+  dynamic "statement" {
+    for_each = var.enable_isolated_publish_writes ? [1] : []
+    content {
+      sid       = "ListIsolatedDelivery"
+      actions   = ["s3:ListBucket"]
+      resources = [local.state_arn]
+      condition {
+        test     = "StringLike"
+        variable = "s3:prefix"
+        values   = ["${local.isolated_delivery}/*"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_isolated_publish_writes ? [1] : []
+    content {
+      sid       = "ReadIsolatedDelivery"
+      actions   = ["s3:GetObject"]
+      resources = ["${local.state_arn}/${local.isolated_delivery}/*"]
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_isolated_publish_writes ? [1] : []
+    content {
+      sid     = "CreateIsolatedPublicationArtifacts"
+      actions = ["s3:PutObject"]
+      resources = [
+        "${local.state_arn}/${local.isolated_delivery}/media/*",
+        "${local.state_arn}/${local.isolated_catalog}/series/*/episodes/*",
+        "${local.state_arn}/${local.isolated_catalog}/backups/*",
+      ]
+      condition {
+        test     = "StringEquals"
+        variable = "s3:if-none-match"
+        values   = ["*"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_isolated_publish_writes ? [1] : []
+    content {
+      sid       = "CreateIsolatedFeed"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.state_arn}/${local.isolated_delivery}/feed.xml"]
+      condition {
+        test     = "StringEquals"
+        variable = "s3:if-none-match"
+        values   = ["*"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_isolated_publish_writes ? [1] : []
+    content {
+      sid       = "UpdateIsolatedFeed"
+      actions   = ["s3:PutObject"]
+      resources = ["${local.state_arn}/${local.isolated_delivery}/feed.xml"]
+      condition {
+        test     = "Null"
+        variable = "s3:if-match"
+        values   = ["false"]
+      }
+    }
+  }
+
 }
 resource "aws_iam_role_policy" "task" {
   name   = "private-state-read-only"
@@ -255,6 +323,9 @@ resource "aws_ecs_task_definition" "worker" {
       ], var.engine_revision == null ? [] : [
       { name = "PODCAST_ENGINE_REVISION", value = var.engine_revision },
       { name = "PODCAST_IMAGE_DIGEST", value = var.image_digest },
+      ], var.isolated_publish_id == null ? [] : [
+      { name = "PODCAST_PUBLISH_S3_URI", value = "s3://${var.podcast_bucket}/${local.isolated_delivery}" },
+      { name = "PODCAST_PUBLISH_BASE_URL", value = "https://${aws_cloudfront_distribution.podcast.domain_name}/${local.isolated_delivery}" },
     ])
     secrets = [for name, arn in var.runtime_secret_arns : { name = name, valueFrom = arn }]
     logConfiguration = {

@@ -1,5 +1,10 @@
 # Stage 1 walkthrough: script to local MP3
 
+> This documents the named historical/local learning slice. For current GHCR/Polly deployment,
+> paused permissions and publication gates, use [current status](current-status.md). Legacy provider
+> examples and old milestone statements here are not the current installation runbook.
+
+
 Stage 1 is a synchronous local pipeline. One CLI process reads a script, divides it into safe TTS
 requests, generates numbered audio parts, combines them, normalizes the result, and writes a
 manifest. The design is deliberately small enough to understand end to end while preserving the

@@ -111,3 +111,68 @@ run "reject_polly_without_durable_writes" {
   }
   expect_failures = [var.enable_polly_speech]
 }
+
+run "isolated_publication_cannot_write_production_or_speech_state" {
+  command = plan
+  variables {
+    isolated_publish_id            = "publish-test"
+    enable_isolated_publish_writes = true
+    delivery_prefix                = "delivery"
+  }
+  assert {
+    condition = length(data.aws_iam_policy_document.task.statement) == 7 && alltrue([
+      for s in data.aws_iam_policy_document.task.statement :
+      s.sid == "ListIsolatedDelivery" ? (
+        s.actions == toset(["s3:ListBucket"]) &&
+        one(s.condition).variable == "s3:prefix" &&
+        one(one(s.condition).values) == "delivery/acceptance/publish-test/*"
+        ) : s.sid == "ReadIsolatedDelivery" ? (
+        s.actions == toset(["s3:GetObject"]) &&
+        s.resources == toset(["arn:aws:s3:::example-private-state/delivery/acceptance/publish-test/*"])
+        ) : s.sid == "CreateIsolatedPublicationArtifacts" ? (
+        s.actions == toset(["s3:PutObject"]) &&
+        s.resources == toset([
+          "arn:aws:s3:::example-private-state/delivery/acceptance/publish-test/media/*",
+          "arn:aws:s3:::example-private-state/private-state/acceptance/publish-test/series/*/episodes/*",
+          "arn:aws:s3:::example-private-state/private-state/acceptance/publish-test/backups/*",
+        ]) && one(s.condition).variable == "s3:if-none-match" &&
+        one(one(s.condition).values) == "*"
+        ) : contains(["CreateIsolatedFeed", "UpdateIsolatedFeed"], s.sid) ? (
+        s.actions == toset(["s3:PutObject"]) &&
+        s.resources == toset(["arn:aws:s3:::example-private-state/delivery/acceptance/publish-test/feed.xml"]) &&
+        (s.sid == "CreateIsolatedFeed" ? (
+          one(s.condition).variable == "s3:if-none-match" && one(one(s.condition).values) == "*"
+          ) : (
+          one(s.condition).variable == "s3:if-match" && one(s.condition).test == "Null" &&
+          one(one(s.condition).values) == "false"
+        ))
+      ) : contains(["ListPrivatePrefix", "ReadPrivatePrefix"], s.sid)
+    ])
+    error_message = "Publication grants must be conditional and acceptance-only; no production, speech, ledger, policy or DeleteObject actions."
+  }
+}
+run "reject_publication_without_destination" {
+  command = plan
+  variables {
+    enable_isolated_publish_writes = true
+  }
+  expect_failures = [var.enable_isolated_publish_writes]
+}
+run "reject_publication_destination_escape" {
+  command = plan
+  variables {
+    isolated_publish_id = "../production"
+  }
+  expect_failures = [var.isolated_publish_id]
+}
+
+run "reject_combined_publish_and_narration_grants" {
+  command = plan
+  variables {
+    isolated_publish_id            = "publish-test"
+    enable_isolated_publish_writes = true
+    enable_render_writes           = true
+    enable_polly_speech            = true
+  }
+  expect_failures = [var.enable_isolated_publish_writes]
+}

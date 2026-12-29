@@ -329,7 +329,7 @@ def publish_series(
         raise SeriesError("Current time must include a timezone.")
     releases = _records(client, state, series)
     due = [r for r in releases if _timestamp(r["publish_at"]) <= now]
-    previous = _get(client, hosting, "feed.xml")
+    previous = _find(client, hosting, "feed.xml")
     if previous:
         previous_root = ET.fromstring(previous[0])
     result = {"staged": len(releases), "due": len(due), "check": check, "updated": False}
