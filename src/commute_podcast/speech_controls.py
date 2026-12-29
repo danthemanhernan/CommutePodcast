@@ -269,6 +269,35 @@ class SpeechGuard:
                 ) from None
         raise SpeechDenied("Speech ledger changed concurrently; retry validation before audio.")
 
+    def check_plan(self, characters: list[int], provider: str, model: str) -> None:
+        """Reject an unaffordable full plan before new speech; per-call CAS still decides."""
+        policy = self.policy(provider, model)
+        require(bool(characters) and all(positive(n) for n in characters))
+        ledger, _ = self._read(LEDGER_KEY, MAX_LEDGER)
+        entries = self._entries(ledger)
+        job = [x for x in entries.values() if x["job"] == self.job_id]
+        require(all(x["binding"] == policy.binding for x in job))
+        total = {
+            "requests": len(characters),
+            "characters": sum(characters),
+            "allocation_microusd": len(characters)
+            * policy.value["allocation_microusd_per_request"],
+        }
+        if max(characters) > policy.value["max_request_characters"] or any(
+            total[k] > policy.value["job"][k] for k in COUNTERS
+        ):
+            raise SpeechDenied("Episode exceeds its allowance; review the full plan before audio.")
+        day = self.now().astimezone(UTC).date().isoformat()
+        daily = [x for x in entries.values() if x["day"] == day]
+        for counter in COUNTERS:
+            used = len(daily) if counter == "requests" else sum(x[counter] for x in daily)
+            reserved = len(job) if counter == "requests" else sum(x[counter] for x in job)
+            require(reserved <= total[counter])
+            if used + total[counter] - reserved > policy.value["daily"][counter]:
+                raise SpeechDenied(
+                    "Daily allowance cannot cover this episode; review before audio."
+                )
+
     def confirm(self, entry: dict, provider: str, model: str) -> None:
         policy = self.policy(provider, model)
         require(entry["binding"] == policy.binding)

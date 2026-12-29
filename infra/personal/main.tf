@@ -141,6 +141,19 @@ resource "aws_iam_role_policy" "execution" {
   policy = data.aws_iam_policy_document.execution.json
 }
 data "aws_iam_policy_document" "task" {
+  dynamic "statement" {
+    for_each = var.enable_polly_speech ? [1] : []
+    content {
+      sid       = "SynthesizeWithPolly"
+      actions   = ["polly:SynthesizeSpeech"]
+      resources = ["*"] # Built-in voices have no installation-owned resource ARN.
+      condition {
+        test     = "StringEquals"
+        variable = "aws:RequestedRegion"
+        values   = [var.region]
+      }
+    }
+  }
   statement {
     sid       = "ListPrivatePrefix"
     actions   = ["s3:ListBucket"]

@@ -13,10 +13,10 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from commute_podcast.chunking import chunk_script
 from commute_podcast.config import AppConfig, load_config
 from commute_podcast.episode import apply_pronunciation_replacements, estimate_minutes
 from commute_podcast.intake import Script, digest, intake_script, render_intake
+from commute_podcast.providers import speech_chunks
 from commute_podcast.publishing import HostingSettings
 from commute_podcast.series import _put_once
 
@@ -241,11 +241,7 @@ def plan_job(
 ) -> dict:
     job, config, narration = _verified_job(client, state, key, engine_revision, image_digest)
     listener = profile(job["inputs"]["profile"])
-    chunks = chunk_script(
-        narration,
-        target=config.generation.target_chunk_characters,
-        maximum=config.generation.max_chunk_characters,
-    )
+    chunks = speech_chunks(narration, config)
     return {
         "status": "validated",
         "job_id": job["job_id"],

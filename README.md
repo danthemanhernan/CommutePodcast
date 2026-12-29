@@ -262,3 +262,7 @@ The worker image is moving to [public GHCR](docs/public-worker-image.md), keepin
 
 [Step 4: guarded cloud rendering](docs/guarded-cloud-render.md) connects approved jobs to private
 audio recovery. Rendering defaults to read-only preflight; spending and runtime write grants stay disabled.
+
+The proposed replacement for retiring OpenAI Speech models is [configurable Polly narration](docs/speech-adapters.md).
+Use [the explicit Polly example](examples/podcast.polly.toml) for offline planning. Existing configurations
+are preserved; changing an adapter or granting paid access requires a separate reviewed activation.

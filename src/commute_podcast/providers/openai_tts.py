@@ -12,6 +12,13 @@ if TYPE_CHECKING:
 
 
 class OpenAITTSProvider:
+    max_text_characters = 4096
+
+    @staticmethod
+    def validate_config(config: VoiceConfig) -> None:
+        if config.provider != "openai" or not config.model or not config.voice:
+            raise ValueError("OpenAI Speech requires an explicit model and voice.")
+
     def __init__(self) -> None:
         if not os.environ.get("OPENAI_API_KEY"):
             raise RuntimeError("OPENAI_API_KEY is required for OpenAI speech generation")

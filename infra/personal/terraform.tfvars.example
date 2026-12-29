@@ -18,3 +18,6 @@ adopt_existing_hosting = false
 
 # Prepared private-only rendering writes; leave disabled before paid acceptance.
 enable_render_writes = false
+
+# Separate paid-service permission, also off until explicit sample approval.
+enable_polly_speech = false

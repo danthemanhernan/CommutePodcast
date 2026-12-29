@@ -17,7 +17,7 @@ def configure(monkeypatch, *args):
 @pytest.mark.parametrize("failed", [True, False])
 def test_batch_publication_requires_success(monkeypatch, capsys, failed):
     configure(monkeypatch, "generate-all", "--publish", "--finished-directory", "custom-finished")
-    monkeypatch.setattr(cli, "OpenAITTSProvider", lambda: object())
+    monkeypatch.setattr(cli, "create_speech_provider", lambda voice: object())
     monkeypatch.setattr(
         cli,
         "generate_pending_episodes",
@@ -43,7 +43,9 @@ def test_batch_dry_run_never_publishes_or_constructs_provider(monkeypatch, capsy
     configure(monkeypatch, "generate-all", "--publish", "--dry-run")
     monkeypatch.delenv("PODCAST_S3_URI")
     monkeypatch.setattr(cli, "_publish", lambda *a, **k: pytest.fail("Published in dry run"))
-    monkeypatch.setattr(cli, "OpenAITTSProvider", lambda: pytest.fail("Provider in dry run"))
+    monkeypatch.setattr(
+        cli, "create_speech_provider", lambda voice: pytest.fail("Provider in dry run")
+    )
     monkeypatch.setattr(cli, "generate_pending_episodes", lambda *a, **k: {"failed": []})
     cli.main()
     assert json.loads(capsys.readouterr().out)["publication"]["status"] == "skipped_dry_run"
@@ -53,7 +55,7 @@ def test_invalid_hosting_fails_before_paid_generation(monkeypatch):
     configure(monkeypatch, "generate-all", "--publish")
     monkeypatch.delenv("PODCAST_S3_URI")
     monkeypatch.setattr(
-        cli, "OpenAITTSProvider", lambda: pytest.fail("Paid work before validation")
+        cli, "create_speech_provider", lambda voice: pytest.fail("Paid work before validation")
     )
     with pytest.raises(SystemExit, match="PODCAST_S3_URI"):
         cli.main()
@@ -61,7 +63,9 @@ def test_invalid_hosting_fails_before_paid_generation(monkeypatch):
 
 def test_publish_only_never_constructs_provider(monkeypatch, capsys):
     configure(monkeypatch, "publish", "--dry-run")
-    monkeypatch.setattr(cli, "OpenAITTSProvider", lambda: pytest.fail("Provider in publish-only"))
+    monkeypatch.setattr(
+        cli, "create_speech_provider", lambda voice: pytest.fail("Provider in publish-only")
+    )
     monkeypatch.setattr(cli, "build_feed", lambda *a, **k: None)
     monkeypatch.setattr(cli, "publish_feed", lambda *a, **k: {"dry_run": k["dry_run"]})
     cli.main()
@@ -72,7 +76,9 @@ def test_publish_only_never_constructs_provider(monkeypatch, capsys):
 def test_series_never_constructs_speech_provider(monkeypatch, capsys, write):
     configure(monkeypatch, "publish-series", *(["--write"] if write else []))
     monkeypatch.setenv("PODCAST_STATE_S3_URI", "s3://test-bucket/state")
-    monkeypatch.setattr(cli, "OpenAITTSProvider", lambda: pytest.fail("Speech during publication"))
+    monkeypatch.setattr(
+        cli, "create_speech_provider", lambda voice: pytest.fail("Speech during publication")
+    )
     monkeypatch.setattr(cli, "create_s3_client", lambda: object())
     calls = []
     monkeypatch.setattr(
@@ -105,9 +111,10 @@ def test_series_cli_exposes_safe_s3_failure(monkeypatch, capsys):
     monkeypatch.setattr(cli, "create_s3_client", lambda: object())
 
     def fail(*args, **kwargs):
-        raise ClientError({"Error": {
-            "Code": "AccessDenied", "Message": "private-bucket/subscriber-token"
-        }}, "ListObjectsV2")
+        raise ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "private-bucket/subscriber-token"}},
+            "ListObjectsV2",
+        )
 
     monkeypatch.setattr(cli, "publish_series", fail)
     with pytest.raises(SystemExit) as error:

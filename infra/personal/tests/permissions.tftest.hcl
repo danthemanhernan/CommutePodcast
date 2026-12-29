@@ -79,3 +79,35 @@ run "private_render_writes_are_conditional_and_scoped" {
     error_message = "Only conditional private artifact/ledger writes may be added; never policy, input, media, feed or delete permissions."
   }
 }
+
+run "polly_is_optional_region_scoped_and_needs_no_secret" {
+  command = plan
+  variables {
+    enable_render_writes = true
+    enable_polly_speech  = true
+  }
+  assert {
+    condition = length(data.aws_iam_policy_document.task.statement) == 5 && alltrue([
+      for statement in data.aws_iam_policy_document.task.statement :
+      statement.sid != "SynthesizeWithPolly" || (
+        statement.actions == toset(["polly:SynthesizeSpeech"]) &&
+        statement.resources == toset(["*"]) &&
+        one(statement.condition).test == "StringEquals" &&
+        one(statement.condition).variable == "aws:RequestedRegion" &&
+        one(one(statement.condition).values) == "us-west-2"
+      )
+    ])
+    error_message = "Polly may only add the single synthesis action restricted to this region."
+  }
+  assert {
+    condition     = length(data.aws_iam_policy_document.execution.statement) == 1
+    error_message = "Polly must not require an API key or secret-reading execution grant."
+  }
+}
+run "reject_polly_without_durable_writes" {
+  command = plan
+  variables {
+    enable_polly_speech = true
+  }
+  expect_failures = [var.enable_polly_speech]
+}

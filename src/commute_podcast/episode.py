@@ -10,11 +10,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from commute_podcast.audio import combine_audio, validate_audio
-from commute_podcast.chunking import chunk_script
 from commute_podcast.config import AppConfig
 from commute_podcast.job import EpisodeJob, JobStatus
 from commute_podcast.observability import log_event
 from commute_podcast.providers.base import SpeechProvider
+from commute_podcast.providers.selection import speech_chunks
 from commute_podcast.retry import retry_transient
 
 
@@ -57,11 +57,7 @@ def plan_episode(
     speech_script = apply_pronunciation_replacements(
         script, config.generation.pronunciation_replacements
     )
-    chunks = chunk_script(
-        speech_script,
-        target=config.generation.target_chunk_characters,
-        maximum=config.generation.max_chunk_characters,
-    )
+    chunks = speech_chunks(speech_script, config)
     if not chunks:
         raise ValueError("The script is empty")
     slug = slugify(output_slug or title)
