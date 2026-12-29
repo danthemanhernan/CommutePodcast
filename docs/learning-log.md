@@ -434,3 +434,11 @@ destination. It verifies saved recording/transcript bytes before invoking existi
 functions, with no speech dependency. Terraform keeps publication independent of disabled
 render/Polly flags. A first feed is discovered using a prefix-scoped list, preserving narrow IAM.
 Tests cover safe rejection and restart after RSS failure; cloud acceptance follows image review.
+
+## AWS saved-audio publication acceptance
+
+Three separate finite Fargate tasks passed validation, isolated write and fresh-task no-op retry.
+The test show label changed, while URL/GUID/media stayed stable. Production RSS bytes/ETag and
+paused speech policy/ledger stayed identical. No narration occurred; temporary test writes were
+removed and a final no-drift plan passed. This proves manual cloud publishing, not production
+authority cutover or unattended scheduling. The owner already accepted test-feed device playback.

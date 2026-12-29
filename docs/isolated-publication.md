@@ -25,10 +25,10 @@ The first isolated publisher ran on the operator's computer using the same engin
 The cloud renderer already ran on Fargate; this original test did **not** claim publication had been wired
 into the deployed worker allowlist or that one unattended cloud task completes the whole pipeline.
 
-Next, follow the isolated URL in Apple Podcasts and check playback, seeking and transcript access.
-Keep the existing subscription. After acceptance, implement/review the minimal AWS publish-only
-entry point and single-authority cutover before touching the production destination.
+The owner confirmed this isolated feed works in Apple Podcasts. The AWS publish-only command
+has also passed isolated validation/write/retry; see the linked cloud walkthrough. Production
+cutover remains a separate gate. Keep the existing production subscription.
 
 See [current status](current-status.md) for roles, release identity and paused spending state.
 
-The owner confirmed this feed works in Apple Podcasts. Continue with [the AWS publish-only command](cloud-publication.md); original local-test evidence above remains historical.
+[AWS publish-only acceptance](cloud-publication.md) is complete; original local-test evidence above remains historical.

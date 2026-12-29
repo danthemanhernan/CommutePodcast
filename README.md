@@ -6,7 +6,9 @@ personal self-hosted installation, start with [current status](docs/current-stat
 [the linear plan](docs/personal-installation-plan.md). The deployed worker uses public GHCR,
 ECS/Fargate, private S3 checkpoints and a replaceable Polly speech adapter. Existing S3/CloudFront
 hosting is managed by Terraform. Sample/full-episode listening passed; isolated publish-only
-acceptance passed. Spending is paused; production writer cutover and scheduling remain pending.
+acceptance passed locally and in AWS, including a fresh-task no-change retry. The owner confirmed
+test-feed playback. Spending and temporary publishing grants are paused; production writer cutover
+and scheduling remain pending.
 
 The local CLI below remains useful, but legacy OpenAI configuration is retained for compatibility.
 For new Polly planning, select `--config examples/podcast.polly.toml` explicitly; AWS credentials
@@ -266,3 +268,6 @@ Continue with [speech safety](docs/speech-safety.md), [guarded rendering](docs/g
 The deployed Polly release passed approved sample/full acceptance. Current IAM flags and policy
 are disabled again. [Isolated publication](docs/isolated-publication.md) uses existing audio and
 keeps the production feed unchanged. Normal checks do not make paid calls.
+
+The [AWS publish-only command](docs/cloud-publication.md) validates saved audio by default and
+publishes only to an explicitly selected acceptance destination with `--write`. It makes no speech call.

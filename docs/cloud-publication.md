@@ -18,7 +18,8 @@ speech option, provider construction, renderer call, source rewriting or automat
 4. Existing staging code conditionally creates hash-named audio/transcript and a private descriptor;
    existing publication code reconstructs due RSS, retains entries, checks media, backs up previous
    RSS privately and writes RSS last with a precondition.
-5. A clean task retry re-reads durable S3 state. Identical media/metadata are reused, and unchanged
+5. Existing RSS show metadata is retained, even if a later manifest has another show label.
+   A clean task retry re-reads durable S3 state. Identical media/metadata are reused, and unchanged
    RSS is not rewritten. A failed RSS upload does not cause another speech call. Conflicting
    immutable metadata fails; uncertain publication is resolved by inspecting/retrying saved state.
 
@@ -56,3 +57,19 @@ Explain why registry, execution, narration and publication are separate responsi
 saved bytes need verification; why object immutability differs from RSS compare-and-swap; and why
 pause means stopping new synthesis rather than preventing publication of an approved recording.
 See [current status](current-status.md) for deployed release and acceptance evidence.
+
+## Verified AWS acceptance
+
+Five finite Fargate tasks completed with exit 0: default validation and two no-change existing-feed
+publishes, then first publication to a fresh isolated destination (`updated=true`) and its
+clean-task retry (`updated=false`). The original test subscription, show metadata, episode GUID
+and enclosure URLs were preserved; the fresh feed has the “AWS acceptance” label. RSS/transcript HTTPS 200 and audio range 206
+passed. Production 72-item RSS and
+the paused speech policy/ledger retained identical bytes and ETags. There were no narration calls.
+
+The exact IAM policy passed 15 AWS simulation cases, including production, synthesis, ledger,
+unconditional-write and delete denials. Source checks passed 182 tests with one paid test skipped;
+Terraform validate and 22 offline tests passed; hosted and anonymous-pull offline container checks
+passed. Temporary publication writes were removed afterward; Terraform reports no drift across
+23 managed objects and no active tasks remain. The new image/acceptance destination configuration
+stays deployed, with default read-only behavior. See current status for its immutable release.

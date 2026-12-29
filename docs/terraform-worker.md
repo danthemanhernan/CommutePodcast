@@ -63,7 +63,9 @@ Execution role: scoped log stream/event delivery, plus only explicitly selected 
 Application role: private S3 List/Get by default. Reviewed temporary render writes are limited to
 immutable narration state and conditional ledger updates; owner policy and delivery writes are
 excluded. Polly synthesis is an independent regional grant requiring render writes. Built-in voices
-use `Resource=*`; application config/policy enforce the selected engine. Both flags are currently off.
+use `Resource=*`; application config/policy enforce the selected engine. The render and Polly flags are off. A separate off-by-default isolated publishing flag can add
+conditional acceptance media/catalog/feed writes, mutually exclusive with narration grants. It
+was tested and removed again; the application role is back to private reads.
 
 Pay for finite Fargate duration, temporary public IPv4, logs, S3/CloudFront usage and approved speech.
 There is no always-running worker or NAT charge. Synthesis allocations are not invoice guarantees.

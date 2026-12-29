@@ -17,24 +17,32 @@ PRs have not been merged automatically. Other installations must review their ow
 4. The full recording is saved privately with its chunks, claims and transcript. Its six speech
    requests reserved $0.30 of the approved $0.45 allowance; estimated synthesis was $0.229568.
    The 13m47s duration reflects the approved text; it was not padded. Actual billing is unverified.
-5. A separate operator-run publish-only acceptance imported that exact MP3 into a new test delivery
-   directory and private catalog. HTTPS RSS/transcript returned 200; audio seeking returned 206.
-   A repeat publish made no change and retained the GUID. No speech provider was constructed.
-6. The existing 72-item production feed retained identical bytes and ETag. The isolated feed has
-   one episode. The owner has approved the recording; listening to the new test feed on the device
-   is the next human check. This is not a production writer cutover or unattended end-to-end run.
+5. Saved-audio publishing first passed locally, and the owner confirmed the test feed in Apple
+   Podcasts. The cloud `publish-job` command then passed read-only byte/MP3 validation and clean-task
+   reuse of that existing test feed without any RSS rewrite. A fresh isolated AWS destination
+   additionally passed first publication (`updated=true`) and clean-task retry (`updated=false`).
+   Both existing production and device-tested feeds stayed unchanged. HTTPS RSS/transcript
+   returned 200 and audio seeking returned 206. Existing show metadata is deliberately retained;
+   the fresh feed uses the new “AWS acceptance” label.
+6. The existing 72-item production feed retained identical bytes and ETag. Speech policy and
+   ledger retained identical bytes and ETag. No new narration occurred. All tasks stopped with
+   exit 0, no active tasks remained, and the temporary test publishing grant was removed.
+   Production writer cutover and unattended scheduling remain pending.
 
 ## Current safety state
 
-Speech policy is paused. `enable_polly_speech` and `enable_render_writes` are false; no provider
+Speech policy is paused. `enable_polly_speech`, `enable_render_writes` and
+`enable_isolated_publish_writes` are false; no provider
 secret is selected. The application role has only private-prefix S3 List/Get. Existing durable
 claims and reservations remain intact. Publication did not change the policy or ledger. The
-publisher is separate from the guarded renderer: rendering alone cannot write RSS/delivery files.
+publisher is a separate command/task using the same image as the guarded renderer. Narration
+alone cannot write RSS/delivery files. Publishing does not construct a speech provider.
 No schedule, queue, database, API server, NAT gateway or always-running ECS service is deployed.
 
-The existing GitHub publisher remains the production authority. The isolated operator test uses
-separate destinations and a client that refuses operations outside those test prefixes. It adds
-no IAM grant, changes no existing production secret, and does not give the AWS worker delivery writes.
+The existing GitHub publisher remains the production authority. The cloud publisher uses
+separate acceptance destinations configured by Terraform. Its temporary
+IAM scope allowed only conditional test media/catalog/RSS writes and was removed after acceptance.
+It changes no existing production secret and grants no production-delivery write access.
 
 ## Components and permissions
 
@@ -46,7 +54,7 @@ no IAM grant, changes no existing production secret, and does not give the AWS w
 | Public GHCR | Container registry outside the AWS boundary | Anonymous digest-pinned pulls; GitHub CI publishes |
 | ECS/Fargate | ARM64, 0.5 vCPU / 1 GiB, non-root, read-only root, writable /work | No ingress; HTTPS egress through temporary public IPv4; finite task |
 | Execution role | ECS bootstrap | Scoped CloudWatch stream/event writes; no ECR or selected secret grants |
-| Application task role | Python process | Private S3 List/Get now; temporary conditional narration writes and regional Polly synthesis only after approval |
+| Application task role | Python process | Private S3 List/Get now; temporary narration/Polly or acceptance-publication scopes only after approval; all off now |
 | S3 private prefix | Same bucket; originals, jobs, policy, ledger, claims, chunks and catalog | Not readable through CloudFront; worker cannot edit owner policy |
 | S3 delivery prefix | RSS, hashed MP3s and transcript HTML | Existing publisher writes; CloudFront OAC reads only delivery |
 | CloudFront + existing WAF | HTTPS RSS/media and range playback | Distribution-bound OAC; WAF association retained, rules outside Terraform |
@@ -61,15 +69,21 @@ in state. It must run somewhere to plan/apply, but need not be installed inside 
 
 ## Release and next gate
 
-Deployed image: `worker-v0.1.0-rc.3`, source `95ae6b3f22d2ed9f5d1711b88746b237155750c2`,
-public GHCR digest `sha256:0dd8fbb0dc3ab581290ad4cf72f71057ecddd2fb9759aaa5a4ea88e973138ef6`.
+Deployed image: `sha-1cecfac2eab588516a73560a274a6e4370b6ebc3`,
+source `1cecfac2eab588516a73560a274a6e4370b6ebc3`,
+public GHCR digest `sha256:78bc1fc3ce6de0b5bee39c551982e87541c16479fd380c5560e910c1c9b80a1c`.
+The original private narration job/receipt retains its rc.3 engine identity; the publication
+manifest binds the saved recording to this new publishing release. The private editorial engine pin is
+now upgraded to this tested release for future jobs. Historical approved inputs, rendering manifests,
+receipts, chunks and recording provenance remain unchanged.
 Documentation edits do not rebuild or replace that image.
 
-Next: check the isolated feed on the owner's device, then prepare a minimal publish-only AWS
-command and a reviewed single-writer production cutover. Do not add a scheduler or re-enable
-narration for that check. Subsequent scheduling needs an agreed timezone, deadline, failure
-notification and pause/recovery exercise. Keep editorial approval, deployment approval, IAM access,
-spending allowance and production publication as distinct gates.
+Next: prepare and review a single-writer production cutover. The isolated AWS publish-only path
+is proven, but this command deliberately rejects production destinations. Do not switch writers,
+change existing subscriptions, enable narration or add a scheduler as part of acceptance. Subsequent
+scheduling needs an agreed timezone, deadline, failure notification and pause/recovery exercise.
+Keep editorial approval, deployment approval, IAM access, spending allowance and production
+publication as distinct gates.
 
 [Linear plan](personal-installation-plan.md) · [Terraform](terraform-worker.md) ·
-[Publication test](isolated-publication.md) · [Speech adapters](speech-adapters.md)
+[Publication test](isolated-publication.md) · [AWS publishing](cloud-publication.md) · [Speech adapters](speech-adapters.md)

@@ -500,8 +500,9 @@ See [speech adapters](docs/speech-adapters.md). Existing production config and r
 - [x] Pass Polly Neural sample and full-episode listening; pause policy/remove temporary grants.
 - [x] Publish saved audio to an isolated feed; repeat is a no-op, HTTPS/ranges/transcript pass.
 - [x] Preserve production RSS bytes/ETag and speech ledger/policy.
-- [ ] Confirm isolated-feed playback on the owner's device.
-- [ ] Add/review minimal AWS publish-only integration and single-writer production cutover.
+- [x] Confirm isolated-feed playback on the owner's device.
+- [x] Add/review minimal AWS publish-only integration and isolated preflight/write/clean-task retry.
+- [ ] Review single-writer production cutover.
 - [ ] Review scheduling/timezone/notification and prove unattended recovery.
 
 ## AWS saved-audio publication implementation
@@ -510,6 +511,6 @@ See [speech adapters](docs/speech-adapters.md). Existing production config and r
 - [x] Default to validation; require explicit write and acceptance-only destination configuration.
 - [x] Scope Terraform publication grants independently from narration and production access.
 - [x] Cover missing/tampered recordings, unsafe destinations, fresh-task retries and RSS failure.
-- [ ] Deploy the reviewed image and pass isolated cloud preflight/write/retry; close temporary grants.
+- [x] Deploy the reviewed image and pass isolated cloud preflight/write/retry; close temporary grants.
 
 See [the AWS publishing walkthrough](docs/cloud-publication.md).

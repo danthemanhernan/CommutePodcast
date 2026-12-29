@@ -78,15 +78,18 @@ saved audio and did not re-enable these grants. See [current status](current-sta
 
 Explain which code is the stable contract, which module owns provider-specific options/limits, why
 AWS permissions can enable paid behavior without an API key, and why the app's budget is distinct
-from account billing. Sample and full-episode acceptance passed. The current gate is isolated-feed device acceptance and
-reviewed publication integration; scheduling remains deferred.
+from account billing. Sample and full-episode acceptance passed. Isolated-feed device acceptance and AWS publish-only integration have passed; the current gate
+is reviewed production writer cutover, with scheduling deferred.
 
 ## Verified deployed release
 
-`worker-v0.1.0-rc.3` packages source `95ae6b3f22d2ed9f5d1711b88746b237155750c2`.
+The narration-acceptance release `worker-v0.1.0-rc.3` packages source `95ae6b3f22d2ed9f5d1711b88746b237155750c2`.
 [The hosted publication](https://github.com/danthemanhernan/CommutePodcast/actions/runs/52427565173)
 passed source checks (162 passed, one paid integration skipped) and offline ARM64 container checks.
 Terraform validate and 17 offline tests passed. An anonymous download of the exact digest passed
 the same local offline container smoke check. The release is deployed. Subsequent explicitly approved acceptance made the paid calls described
 above; runtime spending and writes are disabled again. Historical pre-activation evidence does not
 describe current acceptance status.
+
+A later publishing-only image retains this adapter unchanged. See [current status](current-status.md)
+for the deployed digest; all speech permissions remain disabled.

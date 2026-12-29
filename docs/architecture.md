@@ -8,7 +8,8 @@ flowchart LR
   Git[Private Git: profiles + topics + approved scripts] --> Op[Operator: approve + submit]
   subgraph AWS[AWS account]
     S3P[(S3 private inputs + policy + ledger + checkpoints)]
-    F[ECS / Fargate: Python + ffmpeg]
+    F[ECS / Fargate: renderer + ffmpeg]
+    Pub[ECS / Fargate: publish-job · same image]
     T[SpeechProvider adapter]
     Polly[Amazon Polly: approved paid runs only]
     Log[CloudWatch: 14-day logs]
@@ -17,13 +18,14 @@ flowchart LR
     F --> T --> Polly
     F --> Log
     S3P <--> F
+    S3P -->|saved MP3 + transcript| Pub
+    Pub -->|isolated acceptance only| S3D
     S3D --> CF
   end
   GHCR --> F
   Op --> S3P
   Op -. manual task launch .-> F
-  Saved[Saved MP3 + transcript] --> Pub[Operator publish-only test]
-  Pub --> S3D
+  Op -. approved publish-job .-> Pub
   Legacy[Existing GitHub production publisher] --> S3D
   CF --> App[Podcast app]
   Agent[Planned replaceable agent / Dot adapter] -. future submit .-> Op
@@ -35,9 +37,10 @@ explicit legacy OpenAI adapter remains compatible. Agent integration is planned 
 Spending is paused and the worker role is currently read-only. Paid runs temporarily require the
 explicit command, owner policy/allowance and narrow runtime grants together.
 
-The saved-audio test publisher ran on the operator's computer, with writes restricted to a fresh
-test destination. Existing production publication is a separate authority and remained unchanged.
-AWS publish-only integration, one-writer cutover and scheduling have not been completed. SQS,
+Saved-audio publication first ran locally, then passed AWS `publish-job` validation/write/retry
+using a separate finite task from the same image. IAM restricted writes to the existing acceptance
+destination; temporary grants were removed afterward. Existing production publication is a
+separate authority and remained unchanged. One-writer cutover and scheduling remain pending. SQS,
 DynamoDB, remote MCP and always-running services are optional deferred designs, not deployed parts.
 
 The local graphical snapshot lives under `docs/diagrams/current-run/` when present. Historical

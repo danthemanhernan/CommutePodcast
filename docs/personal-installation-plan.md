@@ -3,8 +3,8 @@
 This is a personal-use installation that others can reproduce. Assume one owner, one authoritative publisher and a few jobs per day. Reuse the existing Python engine and S3/CloudFront delivery. Keep additional speech providers, queues, databases, remote APIs, always-running services and multi-tenant operation deferred until a measured requirement justifies them.
 
 Current evidence: [current status](current-status.md). Steps 1–4 passed; Step 5 has a successful
-operator-run isolated publication using the saved full episode. Device checking and AWS publishing
-integration/single-writer production cutover remain. Paid synthesis is paused.
+operator-run and AWS isolated publication using the saved full episode. Device checking passed;
+single-writer production cutover remains. Paid synthesis is paused.
 
 ## Working rule
 
@@ -42,7 +42,7 @@ Implement and verify job-level and daily paid-request limits, finite execution, 
 
 **Gate:** the approved bounded sample and interruption/retry scenarios demonstrate durable recovery and spending controls. Do not interpret stored progress as an exactly-once guarantee across independent systems. Claims without saved results require reconciliation, as the existing renderer already enforces.
 
-## 5. Complete end-to-end publication and writer cutover — isolated publication passed; cutover pending
+## 5. Complete end-to-end publication and writer cutover — local/device/AWS isolated acceptance passed; cutover pending
 
 Run the tested path from approved original through the AWS worker to an isolated playable feed. Prove retention and retry behavior again from clean tasks. Prepare the live writer change, retain the current publishing path until replacement acceptance, and perform an explicit cutover to one authoritative publisher.
 
