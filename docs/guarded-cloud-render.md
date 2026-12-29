@@ -1,5 +1,9 @@
 # Step 4: guarded cloud rendering, with spending paused
 
+> Current state: [installation status](current-status.md). Earlier rc.2 no-spend acceptance below is historical.
+> The rc.3 Polly sample/full run and isolated saved-audio publication have since passed; spending is paused again.
+
+
 The AWS worker now has one approved-input rendering command. Its default operation is a read-only
 preflight. Private rendering is implemented and tested with fake speech; paid acceptance remains
 a separate gate. No database, queue, new service or additional bucket is needed.
@@ -105,7 +109,7 @@ authorized.`, exited 2 as expected and stopped. Policy, ledger and narration art
 unchanged; reservations remained zero and no active tasks remained. Terraform reported no drift.
 The private engine pin matches the image; original script/profile/config remain unchanged.
 
-The minimal write plan is prepared but unapplied. Live runtime access stays read-only; the policy
-stays disabled, expired and all-zero. No paid narration call was made. Documentation-only follow-ups
+At this historical checkpoint, the minimal write plan was unapplied and runtime access read-only;
+the policy was disabled, expired and all-zero. See current status for later approved acceptance. No paid narration call was made. Documentation-only follow-ups
 do not change the release's pinned engine identity. Next is review of a short sample, its explicit
 budget, the provider secret selection and the prepared write grant before any paid acceptance.

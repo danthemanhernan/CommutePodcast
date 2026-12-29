@@ -1,5 +1,10 @@
 # Version 0.3 failure and recovery exercises
 
+> This documents the named historical/local learning slice. For current GHCR/Polly deployment,
+> paused permissions and publication gates, use [current status](current-status.md). Legacy provider
+> examples and old milestone statements here are not the current installation runbook.
+
+
 These exercises are deliberately local and should not require a real API call unless explicitly
 noted. Use a copy of the example script and a temporary output directory when experimenting.
 

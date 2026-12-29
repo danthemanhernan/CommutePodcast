@@ -1,5 +1,10 @@
 # Episode transcript library
 
+> Public example/library material, separate from private approved job inputs. See
+> [current installation](../../docs/current-status.md); do not batch-render this library as an
+> installation step. Real narration requires explicit approval and the selected provider config.
+
+
 This directory is the source of truth for episode scripts. ChatGPT, Codex, or another research
 workflow may draft a transcript, but the reviewed Markdown file is the durable input to generation.
 

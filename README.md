@@ -1,10 +1,17 @@
 # Commute Podcast
 
 
-For the personal self-hosted path, follow [the linear completion plan](docs/personal-installation-plan.md). The current slice is [the local worker container](docs/worker-container.md); AWS provisioning and paid execution remain separate acceptance gates.
-Turn technical podcast scripts into commute-ready MP3 episodes. Stage 1 is a local-first Python
-CLI used directly or through a ChatGPT Work skill. The core is intentionally provider-neutral so
-the same workflow can later run behind a remote MCP server and an AWS job queue.
+Turn approved technical scripts into MP3 episodes and a subscribable RSS feed. For this
+personal self-hosted installation, start with [current status](docs/current-status.md) and
+[the linear plan](docs/personal-installation-plan.md). The deployed worker uses public GHCR,
+ECS/Fargate, private S3 checkpoints and a replaceable Polly speech adapter. Existing S3/CloudFront
+hosting is managed by Terraform. Sample/full-episode listening passed; isolated publish-only
+acceptance passed. Spending is paused; production writer cutover and scheduling remain pending.
+
+The local CLI below remains useful, but legacy OpenAI configuration is retained for compatibility.
+For new Polly planning, select `--config examples/podcast.polly.toml` explicitly; AWS credentials
+and reviewed paid access are required for real Polly synthesis. An OpenAI key is only for that
+explicit legacy adapter. Offline planning/dry runs require no paid service.
 
 ## Learn while building
 
@@ -22,7 +29,7 @@ learning evidence:
 
 ## Stage 1 capabilities
 
-- Configurable OpenAI text-to-speech voice and delivery style
+- Configurable speech adapters: Polly Standard/Neural and explicit legacy OpenAI
 - Paragraph- and sentence-aware script chunking
 - Resumable generation with a per-episode working directory
 - Deterministic `plan` command that estimates chunks, duration, and API input size without cost
@@ -36,7 +43,7 @@ learning evidence:
 - Python 3.12+
 - [`uv`](https://docs.astral.sh/uv/)
 - `ffmpeg`
-- An OpenAI API key for real generation
+- AWS authentication for Polly; an API key only for the explicit legacy OpenAI adapter
 
 ## Setup
 
@@ -59,19 +66,19 @@ export OPENAI_API_KEY="your-key"
 Inspect how a script will be processed:
 
 ```bash
-uv run commute-podcast plan examples/pilot.md
+uv run commute-podcast --config examples/podcast.polly.toml plan examples/pilot.md
 ```
 
 Exercise the complete pipeline without calling a paid API:
 
 ```bash
-uv run commute-podcast generate examples/pilot.md --dry-run
+uv run commute-podcast --config examples/podcast.polly.toml generate examples/pilot.md --dry-run
 ```
 
-Generate the real episode:
+For an explicitly approved paid local run with Polly (requires AWS access and incurs synthesis charges):
 
 ```bash
-uv run commute-podcast generate examples/pilot.md --title "Pilot Episode"
+uv run commute-podcast --config examples/podcast.polly.toml generate examples/pilot.md --title "Pilot Episode"
 ```
 
 Output is written under `episodes/<episode-slug>/`, with the finished MP3 copied to
@@ -122,7 +129,7 @@ Use a private S3 bucket with Block Public Access enabled and a CloudFront HTTPS 
 using Origin Access Control and the S3 REST origin. Grant CloudFront read access to the bucket;
 allow GET/HEAD and byte-range playback. Keep the CloudFront origin path empty when using the
 matching prefixes below. Set the CloudFront cache policy minimum TTL to 0 so the feed can refresh
-after its 60-second cache lifetime. No infrastructure is provisioned by this repository.
+after its 60-second cache lifetime. The `infra/personal` Terraform root can create this hosting or adopt existing hosting without changing its settings; see [the hosting walkthrough](docs/terraform-hosting.md).
 
 Generate a private path once with `openssl rand -hex 24`. Keep and reuse it; changing it changes
 your subscription URL. Add the following to the ignored `.env` file:
@@ -254,15 +261,8 @@ For the current personal AWS installation, continue with [Step 2: the Terraform 
 
 The unified `infra/personal` root now includes existing S3/CloudFront adoption: start with [the hosting walkthrough](docs/terraform-hosting.md) before applying the worker plan.
 
-Continue with [Step 4: speech controls and recovery](docs/speech-safety.md). Controls are tested
-locally; paid cloud narration remains disabled. Normal tests cannot opt into paid calls through
-environment variables alone; paid integration also requires the explicit `--run-paid` pytest option.
-
-The worker image is moving to [public GHCR](docs/public-worker-image.md), keeping private inputs outside the image and removing registry credentials from installations.
-
-[Step 4: guarded cloud rendering](docs/guarded-cloud-render.md) connects approved jobs to private
-audio recovery. Rendering defaults to read-only preflight; spending and runtime write grants stay disabled.
-
-The proposed replacement for retiring OpenAI Speech models is [configurable Polly narration](docs/speech-adapters.md).
-Use [the explicit Polly example](examples/podcast.polly.toml) for offline planning. Existing configurations
-are preserved; changing an adapter or granting paid access requires a separate reviewed activation.
+Continue with [speech safety](docs/speech-safety.md), [guarded rendering](docs/guarded-cloud-render.md),
+[public GHCR releases](docs/public-worker-image.md), and [speech adapters](docs/speech-adapters.md).
+The deployed Polly release passed approved sample/full acceptance. Current IAM flags and policy
+are disabled again. [Isolated publication](docs/isolated-publication.md) uses existing audio and
+keeps the production feed unchanged. Normal checks do not make paid calls.

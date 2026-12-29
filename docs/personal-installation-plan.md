@@ -2,6 +2,10 @@
 
 This is a personal-use installation that others can reproduce. Assume one owner, one authoritative publisher and a few jobs per day. Reuse the existing Python engine and S3/CloudFront delivery. Keep additional speech providers, queues, databases, remote APIs, always-running services and multi-tenant operation deferred until a measured requirement justifies them.
 
+Current evidence: [current status](current-status.md). Steps 1–4 passed; Step 5 has a successful
+operator-run isolated publication using the saved full episode. Device checking and AWS publishing
+integration/single-writer production cutover remain. Paid synthesis is paused.
+
 ## Working rule
 
 Finish the current step and record its evidence before starting the next. A later idea goes into the deferred list; it does not become a parallel project. The agent performs implementation and verification, explains major decisions and asks for real choices, account actions and explicit spending/deployment authorization when those become necessary.
@@ -22,23 +26,23 @@ See [the worker-container walkthrough](worker-container.md).
 
 See [the Terraform walkthrough](terraform-worker.md) for the prepared configuration, plan, cost review and learning exercise.
 
-Inventory the current hosting and AWS/network configuration read-only. Define ECR, a standalone ECS/Fargate task, separate execution/task roles, private logs and runtime secret injection with Terraform. Adopt the existing S3/CloudFront stack with native imports and an exact no-change hosting plan; use the same definitions to create hosting for a fresh installation. Preserve working URLs, media, access boundaries and the current publisher. Estimate compute, image storage, logs and network costs. Review the exact Terraform plan before applying it; do not add a NAT gateway or always-running compute by habit.
+Inventory the current hosting and AWS/network configuration read-only. Use a public GHCR image and define a standalone ECS/Fargate task, separate execution/task roles, private logs and runtime secret injection with Terraform. Adopt the existing S3/CloudFront stack with native imports and an exact no-change hosting plan; use the same definitions to create hosting for a fresh installation. Preserve working URLs, media, access boundaries and the current publisher. Estimate compute, image storage, logs and network costs. Review the exact Terraform plan before applying it; do not add a NAT gateway or always-running compute by habit.
 
 **Gate:** reviewed resource/permission/cost plan followed by one manually launched isolated job using existing audio or read-only storage checks. Record exit status and logs, and verify the worker stops. No production writer cutover yet. GitHub Actions builds/tests software; AWS runs production jobs, with an explicit deployment approval procedure independent of GitHub private-environment entitlements.
 
-## 3. Connect approved private inputs and versioned job identity — next step
+## 3. Connect approved private inputs and versioned job identity — completed
 
 Adopt the reviewed private content formats. Bind each job to its profile/config revision, source commit, original-script digest and engine/image version. Preserve original intake receipts and stable episode IDs. Collect an agreed target duration without implementing a separate database. Map configuration into the existing engine rather than duplicating orchestration.
 
 **Gate:** one approved private script reaches the AWS worker and resolves to the same job/input identity when submitted again. Credentials stay in runtime secret storage and private content stays out of public logs/artifacts. A dry run remains available. The existing speech interface is retained; general provider-selection wiring is a bounded integration task, not a requirement to implement a second vendor.
 
-## 4. Prove bounded narration and recovery
+## 4. Prove bounded narration and recovery — completed for manual acceptance
 
 Implement and verify job-level and daily paid-request limits, finite execution, pause behavior and safe ambiguous-request handling with deterministic fixtures first. Distinguish estimated prices from enforced limits. Prepare a short paid sample and obtain its explicit budget approval only after offline controls pass. Test a clean-worker restart, reuse of completed chunks, and a publication failure that does not regenerate audio.
 
 **Gate:** the approved bounded sample and interruption/retry scenarios demonstrate durable recovery and spending controls. Do not interpret stored progress as an exactly-once guarantee across independent systems. Claims without saved results require reconciliation, as the existing renderer already enforces.
 
-## 5. Complete end-to-end publication and writer cutover
+## 5. Complete end-to-end publication and writer cutover — isolated publication passed; cutover pending
 
 Run the tested path from approved original through the AWS worker to an isolated playable feed. Prove retention and retry behavior again from clean tasks. Prepare the live writer change, retain the current publishing path until replacement acceptance, and perform an explicit cutover to one authoritative publisher.
 

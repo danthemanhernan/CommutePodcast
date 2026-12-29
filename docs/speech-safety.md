@@ -1,5 +1,9 @@
 # Step 4: control spending and recover safely
 
+> Current state: [installation status](current-status.md). Offline control evidence and design below is historical.
+> The rc.3 Polly sample/full run and isolated saved-audio publication have since passed; spending is paused again.
+
+
 Status: source and container checks passed locally and in GitHub Actions. The deployed AWS worker
 remains read-only; narration, writable S3 grants, provider credentials, scheduling and publication
 have not been enabled.
@@ -74,6 +78,6 @@ timeout cannot safely trigger a retry, and why a pause does not invalidate alrea
 
 ## Registry versus runtime
 
-GitHub Releases distributes files. Public GHCR now provides the proposed reusable worker image;
+GitHub Releases distributes files. Public GHCR provides the deployed reusable worker image;
 ECS schedules a task and Fargate supplies compute. Private inputs remain in S3 at runtime. See
 [public image publication](public-worker-image.md). The public GHCR release passed anonymous download and read-only AWS acceptance.

@@ -1,5 +1,10 @@
 # Stage 2 walkthrough: transcript library and provider evaluation
 
+> This documents the named historical/local learning slice. For current GHCR/Polly deployment,
+> paused permissions and publication gates, use [current status](current-status.md). Legacy provider
+> examples and old milestone statements here are not the current installation runbook.
+
+
 Version 0.4 extends the local workflow in two directions: transcripts become durable repository
 inputs, and TTS providers become comparable implementations behind the same protocol.
 

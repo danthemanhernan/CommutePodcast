@@ -1,5 +1,9 @@
 # 0019 — Deploy a standalone personal worker with Terraform
 
+> Partially superseded: [ADR 0023](0023-public-ghcr-worker.md) replaces ECR with public GHCR.
+> Current state has 23 managed objects; the original counts/release procedure below record history.
+
+
 Status: worker deployment/read-only acceptance verified December 26, 2026; hosting-ownership scope superseded by ADR 0020.
 
 Use a small Terraform root in `infra/personal` to create ECR, ECS cluster/task definition, a 14-day log group, separate execution/task identities and a dedicated one-subnet network. Run finite Fargate jobs manually first, at 0.5 vCPU and 1 GiB on ARM64 with an actual release digest. Do not create an ECS service, scheduler, queue, database, NAT gateway, load balancer or hosted agent endpoint in this slice.

@@ -85,6 +85,12 @@ def _parser() -> argparse.ArgumentParser:
     render_job.add_argument("--job-key", required=True)
     render_job.add_argument("--allow-paid-tts", action="store_true")
 
+    publication = subparsers.add_parser(
+        "publish-job", help="Validate saved audio; optionally publish an isolated acceptance feed"
+    )
+    publication.add_argument("--job-key", required=True)
+    publication.add_argument("--write", action="store_true")
+
     validate = subparsers.add_parser("validate", help="Validate a generated MP3 with ffprobe")
     validate.add_argument("audio", type=Path)
     return parser
@@ -121,6 +127,7 @@ def main() -> None:
         "check-deployment",
         "plan-job",
         "render-job",
+        "publish-job",
         "validate",
     }:
         raise SystemExit("Cloud workers accept approved-job commands only.")
@@ -154,6 +161,33 @@ def main() -> None:
         except SpeechDenied as error:
             print(json.dumps({"status": "blocked", "reason": str(error), "published": False}))
             raise SystemExit(2) from None
+        except Exception as error:
+            print(json.dumps({"status": "failed", "error_type": type(error).__name__}))
+            raise SystemExit(1) from None
+        print(json.dumps(result))
+        return
+    if args.command == "publish-job":
+        from commute_podcast.publication_jobs import publish_job
+
+        try:
+            source = HostingSettings.parse(
+                "https://example.invalid",
+                "s3://"
+                + os.environ["PODCAST_CHECK_BUCKET"]
+                + "/"
+                + os.environ["PODCAST_CHECK_PREFIX"],
+            )
+            hosting = HostingSettings.parse(
+                os.environ["PODCAST_PUBLISH_BASE_URL"], os.environ["PODCAST_PUBLISH_S3_URI"]
+            )
+            result = publish_job(
+                create_s3_client(),
+                source,
+                hosting,
+                args.job_key,
+                os.environ["PODCAST_ENGINE_REVISION"],
+                write=args.write,
+            )
         except Exception as error:
             print(json.dumps({"status": "failed", "error_type": type(error).__name__}))
             raise SystemExit(1) from None

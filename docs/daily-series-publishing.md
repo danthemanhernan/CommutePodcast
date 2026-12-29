@@ -1,5 +1,10 @@
 # Publish the new series every morning
 
+> This documents the named historical/local learning slice. For current GHCR/Polly deployment,
+> paused permissions and publication gates, use [current status](current-status.md). Legacy provider
+> examples and old milestone statements here are not the current installation runbook.
+
+
 The publisher of finished recordings does not need a speech provider. An optional, separately
 gated [verified transcript intake and renderer](transcript-intake.md) can stage ready recordings.
 Script writing remains separate. New

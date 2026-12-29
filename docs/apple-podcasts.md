@@ -72,8 +72,8 @@ aws s3 cp episodes/podcast-feed/feed.xml "$PODCAST_S3_URI/feed.xml" \
 Configure the CloudFront cache policy with minimum TTL 0 so the feed's cache header is respected.
 Do not use `--delete`: older downloaded feeds can still reference old media. Audio filenames are
 content hashes, so replacing a recording cannot overwrite audio already referenced by a feed.
-Review AWS storage and transfer pricing before creating hosting. This repository does not provision
-AWS resources. The commands above are an optional manual alternative to Boto3 publication.
+Review AWS storage and transfer pricing before creating hosting. See [Terraform hosting](terraform-hosting.md). The Terraform root provisions or adopts hosting; the manual setup above is an alternative for
+installations that do not use Terraform. The commands above are an optional manual alternative to Boto3 publication.
 
 ## Verify and follow
 

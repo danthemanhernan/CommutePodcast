@@ -36,3 +36,6 @@ content/new-series/local-*.toml
 crash.log
 crash.*.log
 *.tfbackend
+
+# Output produced by the explicit example configuration.
+examples/episodes/

@@ -1,5 +1,10 @@
 # Commute Podcast learning roadmap
 
+> Current personal installation: [status](docs/current-status.md).
+> Older version maps and dated entries below are historical; queues/databases/MCP remain deferred.
+> Steps 1–4 and isolated saved-audio publication passed. Production cutover/scheduling remain pending.
+
+
 This roadmap turns the project into a staged engineering capstone. Each version delivers a usable
 vertical slice, teaches a defined set of skills, records important decisions, and has objective
 exit criteria. Checkboxes describe repository state, not aspirations.
@@ -488,3 +493,23 @@ See [the image walkthrough](docs/public-worker-image.md).
 - [ ] Review any full-episode budget/activation independently after sample acceptance.
 
 See [speech adapters](docs/speech-adapters.md). Existing production config and runtime remain unchanged.
+
+## Current manual acceptance checkpoint
+
+- [x] Deploy public GHCR rc.3 and verify approved private job identity.
+- [x] Pass Polly Neural sample and full-episode listening; pause policy/remove temporary grants.
+- [x] Publish saved audio to an isolated feed; repeat is a no-op, HTTPS/ranges/transcript pass.
+- [x] Preserve production RSS bytes/ETag and speech ledger/policy.
+- [ ] Confirm isolated-feed playback on the owner's device.
+- [ ] Add/review minimal AWS publish-only integration and single-writer production cutover.
+- [ ] Review scheduling/timezone/notification and prove unattended recovery.
+
+## AWS saved-audio publication implementation
+
+- [x] Add a cloud-allowlisted publish-only job with immutable manifest and verified saved bytes.
+- [x] Default to validation; require explicit write and acceptance-only destination configuration.
+- [x] Scope Terraform publication grants independently from narration and production access.
+- [x] Cover missing/tampered recordings, unsafe destinations, fresh-task retries and RSS failure.
+- [ ] Deploy the reviewed image and pass isolated cloud preflight/write/retry; close temporary grants.
+
+See [the AWS publishing walkthrough](docs/cloud-publication.md).

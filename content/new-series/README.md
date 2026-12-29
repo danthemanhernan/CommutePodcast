@@ -1,5 +1,10 @@
 # New podcast series
 
+> Public example/library material, separate from private approved job inputs. See
+> [current installation](../../docs/current-status.md); do not batch-render this library as an
+> installation step. Real narration requires explicit approval and the selected provider config.
+
+
 Put reviewed scripts for this series here. Keep the stable series ID `new-series` and assign each
 recording a stable episode ID (`day-001`, `day-002`, ...). The morning publisher accepts finished
 MP3s; it never calls a speech API or regenerates paid recordings.
