@@ -49,7 +49,7 @@ def test_preflight_detects_daily_allowance_used_by_another_job(prepared, counter
     install(client, STATE, value)
     SpeechGuard(client, STATE, "c" * 64).reserve("d" * 64, 2, "openai", "gpt-4o-mini-tts")
     writes = list(client.writes)
-    with pytest.raises(SpeechDenied, match="allowance exhausted"):
+    with pytest.raises(SpeechDenied, match="allowance"):
         render_job(client, STATE, key, REVISION, IMAGE, factory=forbidden)
     assert client.writes == writes
 
@@ -190,3 +190,71 @@ def test_private_render_and_paused_restart_never_stage_or_publish(prepared, tmp_
     fresh.objects = copy.deepcopy(client.objects)
     result = render_job(fresh, STATE, key, REVISION, IMAGE, allow_paid=True, factory=forbidden)
     assert result["reused_finished"] and result["speech_requests"] == 0 and len(calls) == 1
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg") or not shutil.which("ffprobe"), reason="FFmpeg")
+def test_polly_adapter_uses_the_same_guard_and_private_recovery(prepared, tmp_path, monkeypatch):
+    from io import BytesIO
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from commute_podcast.input_jobs import canonical
+    from commute_podcast.intake import digest
+
+    client, old_key = prepared
+    job = json.loads(client.objects[f"state/{old_key}"][0])
+    config = Path("examples/podcast.polly.toml").read_text()
+    job["inputs"]["config"] = config
+    job["identity"]["hashes"]["config"] = digest(config.encode())
+    job["job_id"] = digest(canonical(job["identity"]))
+    key = f"jobs/{job['job_id']}.json"
+    client.objects[f"state/{key}"] = (canonical(job), "application/json")
+    value = policy(provider="polly", model="neural")
+    install(client, STATE, value)
+    audio = tmp_path / "tone.mp3"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440",
+            "-t",
+            "0.3",
+            str(audio),
+        ],
+        check=True,
+    )
+    calls = []
+
+    def synthesize(**kwargs):
+        calls.append(kwargs)
+        return {"AudioStream": BytesIO(audio.read_bytes())}
+
+    monkeypatch.setattr(
+        "commute_podcast.providers.polly.boto3.client",
+        lambda *a, **k: SimpleNamespace(synthesize_speech=synthesize),
+    )
+    result = render_job(client, STATE, key, REVISION, IMAGE)
+    assert result["status"] == "ready" and calls == []
+    result = render_job(client, STATE, key, REVISION, IMAGE, allow_paid=True)
+    assert result["status"] == "rendered_private" and result["speech_requests"] == 1
+    assert len(calls) == 1 and calls[0]["Engine"] == "neural"
+    install(client, STATE, policy(provider="polly", model="neural", enabled=False))
+    fresh = MemoryS3()
+    fresh.objects = copy.deepcopy(client.objects)
+    result = render_job(fresh, STATE, key, REVISION, IMAGE, allow_paid=True)
+    assert result["reused_finished"] and result["speech_requests"] == 0 and len(calls) == 1
+
+
+def test_whole_episode_too_large_is_rejected_before_first_paid_request(prepared):
+    client, key = prepared
+    value = policy()
+    value["job"]["characters"] = 1
+    install(client, STATE, value)
+    with pytest.raises(SpeechDenied, match="Episode exceeds"):
+        render_job(client, STATE, key, REVISION, IMAGE, allow_paid=True, factory=forbidden)
+    assert not any(k.endswith(".claim") for k in client.objects)
+    assert json.loads(client.objects[f"state/{LEDGER_KEY}"][0])["reservations"] == {}

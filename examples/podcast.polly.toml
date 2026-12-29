@@ -1,0 +1,23 @@
+[show]
+name = "The Engineering Commute"
+author = "Dan"
+
+[voice]
+provider = "polly"
+model = "neural"
+voice = "Matthew"
+format = "mp3"
+instructions = ""
+
+[generation]
+target_chunk_characters = 2600
+max_chunk_characters = 3000
+output_directory = "episodes"
+retry_max_attempts = 3
+retry_base_delay_seconds = 1.0
+estimated_cost_per_1k_characters_usd = 0.016
+pronunciation_replacements = {}
+
+[audio]
+normalize_loudness = true
+integrated_loudness_lufs = -16

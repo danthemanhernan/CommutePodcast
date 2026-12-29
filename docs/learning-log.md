@@ -399,3 +399,15 @@ creates disabled controls once and never repairs a missing ledger by resetting i
 
 Learning target: explain why input approval, paid request, spending policy and runtime permissions
 are separate gates. Paused AWS acceptance passed with expected exit2, unchanged controls/artifacts, zero reservations and no active tasks. All 149 source tests and 15 Terraform tests passed; IAM simulation passed11 prepared-policy cases. The write grant remains unapplied and no paid sample is authorized.
+
+## Configurable speech and Polly proposal
+
+Added a small explicit provider registry and Polly standard/neural backend while retaining the
+existing SpeechProvider boundary and durable checkpoints. Unsupported voice prompts fail instead
+of being ignored. Adapter input limits apply to planning and rendering; full-plan capacity is
+checked before new requests. SDK retries stay disabled.
+
+Compared published usage rates and chose Neural as the initial AWS-native listening-test proposal;
+Standard remains cheaper in the same backend. Runtime synthesis permission is prepared but off,
+and live configuration and paid calls remain unchanged. Explain registry selection versus runtime
+permission, character pricing versus token pricing, and advisory full-plan checks versus per-call CAS.

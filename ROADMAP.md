@@ -478,3 +478,13 @@ The deployed worker remains read-only. See [the walkthrough](docs/speech-safety.
 - [x] Publish and verify anonymous digest pull; apply the verified migration and pass read-only AWS acceptance.
 
 See [the image walkthrough](docs/public-worker-image.md).
+
+## Speech adapter replacement proposal
+
+- [x] Keep provider selection outside orchestration; add an explicit Polly adapter.
+- [x] Share provider input limits and reject full plans that exceed allowance before new speech.
+- [x] Prepare off-by-default regional synthesis IAM access without a provider key.
+- [ ] Approve and test a private short listening sample; no paid request authorized yet.
+- [ ] Review any full-episode budget/activation independently after sample acceptance.
+
+See [speech adapters](docs/speech-adapters.md). Existing production config and runtime remain unchanged.

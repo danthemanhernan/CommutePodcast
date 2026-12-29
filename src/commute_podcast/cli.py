@@ -10,14 +10,13 @@ from dotenv import load_dotenv
 
 from commute_podcast.audio import validate_audio
 from commute_podcast.batch import generate_pending_episodes
-from commute_podcast.chunking import chunk_script
 from commute_podcast.config import ShowConfig, load_config
 from commute_podcast.diagnostics import series_failure
 from commute_podcast.episode import estimate_minutes, generate_episode
 from commute_podcast.feed import build_feed
 from commute_podcast.intake import intake_script, next_due, render_intake, verify_private
 from commute_podcast.observability import configure_logging, log_event
-from commute_podcast.providers import OpenAITTSProvider
+from commute_podcast.providers import create_speech_provider, speech_chunks
 from commute_podcast.publishing import HostingSettings, create_s3_client, publish_feed
 from commute_podcast.series import publish_series, stage_series
 
@@ -244,7 +243,7 @@ def main() -> None:
     if args.command == "generate-all":
         # Catch configuration errors before starting paid speech requests.
         hosting = _hosting_settings() if args.publish and not args.dry_run else None
-        provider = None if args.dry_run else OpenAITTSProvider()
+        provider = None if args.dry_run else create_speech_provider(config.voice)
         result = generate_pending_episodes(
             args.source_directory,
             args.finished_directory,
@@ -275,11 +274,7 @@ def main() -> None:
         raise SystemExit("Script cannot be empty")
 
     if args.command == "plan":
-        chunks = chunk_script(
-            script,
-            target=config.generation.target_chunk_characters,
-            maximum=config.generation.max_chunk_characters,
-        )
+        chunks = speech_chunks(script, config)
         result = {
             "script": str(args.script),
             "words": len(script.split()),
@@ -293,7 +288,7 @@ def main() -> None:
         }
     else:
         title = args.title or args.script.stem.replace("-", " ").title()
-        provider = None if args.dry_run else OpenAITTSProvider()
+        provider = None if args.dry_run else create_speech_provider(config.voice)
         result = generate_episode(
             script,
             title,

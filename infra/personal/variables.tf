@@ -92,6 +92,15 @@ variable "enable_render_writes" {
   default     = false
   description = "Allow conditional writes to private narration artifacts and the existing speech ledger only. Does not enable speech or grant policy/publication writes."
 }
+variable "enable_polly_speech" {
+  type        = bool
+  default     = false
+  description = "Explicitly allow paid Polly synthesis in this region; keep false until sample approval. No API key/secret required."
+  validation {
+    condition     = !var.enable_polly_speech || var.enable_render_writes
+    error_message = "Polly activation requires the separately reviewed durable render write scope."
+  }
+}
 variable "secret_kms_key_arns" {
   type        = set(string)
   default     = []
