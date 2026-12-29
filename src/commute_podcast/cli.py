@@ -15,7 +15,13 @@ from commute_podcast.config import ShowConfig, load_config
 from commute_podcast.diagnostics import series_failure
 from commute_podcast.episode import estimate_minutes, generate_episode
 from commute_podcast.feed import build_feed
-from commute_podcast.intake import intake_script, next_due, render_intake, verify_private
+from commute_podcast.intake import (
+    check_intake,
+    intake_script,
+    next_due,
+    render_intake,
+    verify_private,
+)
 from commute_podcast.observability import configure_logging, log_event
 from commute_podcast.providers import OpenAITTSProvider
 from commute_podcast.publishing import HostingSettings, create_s3_client, publish_feed
@@ -63,6 +69,11 @@ def _parser() -> argparse.ArgumentParser:
     intake = subparsers.add_parser("intake-script", help="Archive original Markdown privately")
     intake.add_argument("--series", default="new-series")
     intake.add_argument("script", type=Path)
+    verify = subparsers.add_parser(
+        "check-intake", help="Verify S3 transcript bytes; no writes or speech"
+    )
+    verify.add_argument("--series", default="new-series")
+    verify.add_argument("--episode", required=True)
     render = subparsers.add_parser("render-intake", help="Resume one verified episode")
     render.add_argument("--series", default="new-series")
     select = render.add_mutually_exclusive_group(required=True)
@@ -113,7 +124,7 @@ def main() -> None:
         print(json.dumps(validate_audio(args.audio), indent=2))
         return
     config = load_config(args.config)
-    if args.command in {"intake-script", "render-intake"}:
+    if args.command in {"intake-script", "check-intake", "render-intake"}:
         from dataclasses import asdict
 
         if args.command == "render-intake" and not args.allow_paid_tts:
@@ -129,12 +140,18 @@ def main() -> None:
             client = create_s3_client()
             if args.command == "intake-script":
                 result = asdict(intake_script(client, state, args.series, args.script))
+            elif args.command == "check-intake":
+                record, _ = check_intake(client, state, args.series, args.episode)
+                result = {**asdict(record), "status": "verified", "speech_requests": 0}
             else:
                 episode = next_due(client, state, args.series) if args.next_due else args.episode
                 result = (
                     render_intake(client, hosting, state, args.series, episode, config)
                     if episode
-                    else {"status": "no_pending_transcript", "speech_requests": 0}
+                    else {
+                        "status": "waiting_for_transcript_or_course_complete",
+                        "speech_requests": 0,
+                    }
                 )
         except Exception as error:
             raise SystemExit(series_failure(error, phase)) from None

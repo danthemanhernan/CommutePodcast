@@ -30,7 +30,9 @@ Library tokens or AWS credentials in chat, workflow dispatch inputs, or workflow
    render and publish exercise. Keep `PODCAST_DAILY_ENABLED` and `PODCAST_RENDER_ENABLED` off.
 2. If the exact episode already has a finished paid recording, use the existing
    `stage-series` command to register it before rendering; a staged episode skips TTS.
-3. Under **Publish morning podcast**, choose mode **render** and enter `day-001`. This mode
+3. Under **Publish morning podcast**, run **check** with episode `day-001` to verify the private
+   receipt and exact Markdown from a read-only AWS session. Compare its SHA-256 to the archived
+   attachment. After authorizing the paid test, choose **render** with the same episode ID. This mode
    stages the result but does not update RSS. Only the Narration section is passed to the
    existing speech provider with the repository voice settings. A private claim is written
    before each paid request, and a validated chunk is saved immediately after it succeeds.
@@ -47,7 +49,8 @@ Library tokens or AWS credentials in chat, workflow dispatch inputs, or workflow
 6. For unattended operation after the real tests, set repository variables
    `PODCAST_DAILY_ENABLED=true` and `PODCAST_RENDER_ENABLED=true` and review the environment gate.
    The 7:15 a.m. Pacific run processes at most one oldest due unstaged script, then publishes
-   due recordings. It neither invents missing scripts nor skips ahead by renumbering.
+   due recordings. If a later lesson arrives before the next unstaged numbered lesson, the scheduler
+   stops at the gap and reports the missing ID rather than spending on the later recording.
    Dispatch **publish** alone to retry RSS without narration.
 
 Run summaries report episode ID, decoded duration, completed audio/chunk reuse, successful speech
