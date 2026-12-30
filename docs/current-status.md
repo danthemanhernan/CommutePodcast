@@ -78,7 +78,10 @@ now upgraded to this tested release for future jobs. Historical approved inputs,
 receipts, chunks and recording provenance remain unchanged.
 Documentation edits do not rebuild or replace that image.
 
-Next: prepare and review a single-writer production cutover. The isolated AWS publish-only path
+The [single-writer cutover plan](production-cutover-plan.md) is prepared for review only.
+Read-only inspection confirmed six due canonical records, including the already-published Day 001;
+the existing publisher previews a 72-item no-op. No authority, permissions or feed were changed.
+Next: review that plan before implementing or deploying the production guard. The isolated AWS publish-only path
 is proven, but this command deliberately rejects production destinations. Do not switch writers,
 change existing subscriptions, enable narration or add a scheduler as part of acceptance. Subsequent
 scheduling needs an agreed timezone, deadline, failure notification and pause/recovery exercise.

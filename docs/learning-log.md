@@ -442,3 +442,15 @@ The test show label changed, while URL/GUID/media stayed stable. Production RSS 
 paused speech policy/ledger stayed identical. No narration occurred; temporary test writes were
 removed and a final no-drift plan passed. This proves manual cloud publishing, not production
 authority cutover or unattended scheduling. The owner already accepted test-feed device playback.
+
+## Read-only production handoff planning
+
+The live feed has 72 unique GUIDs; six due canonical descriptors already match its managed series.
+Day 001 already has its production GUID and a different recording from the Polly acceptance audio.
+Rendering/merging the real catalog previews a no-op that retains all existing item XML and show
+metadata. Read-only media checks passed; feed/controls stayed unchanged. A review-only handoff
+plan fences the old writer before authorizing AWS and reverses that ordering for rollback. No
+workflow/permission change, task launch, narration or production write was performed.
+
+Explain why ECS is orchestration and Fargate is compute, why role authority differs from feed
+content, and why test series identity must never be substituted for production identity.
