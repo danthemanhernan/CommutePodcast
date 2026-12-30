@@ -514,3 +514,13 @@ See [speech adapters](docs/speech-adapters.md). Existing production config and r
 - [x] Deploy the reviewed image and pass isolated cloud preflight/write/retry; close temporary grants.
 
 See [the AWS publishing walkthrough](docs/cloud-publication.md).
+
+## Production handoff planning — no activation
+
+- [x] Explain ECS/Fargate responsibility and the selected intermittent-job cost tradeoff.
+- [x] Inspect the real production catalog/feed read-only and preserve its 72 identities.
+- [x] Confirm Day 001 is already published and prevent accidental test/alternate-recording promotion.
+- [x] Prepare a no-op candidate, narrow policy proposals, ordered retirement/activation gates and rollback.
+- [ ] Owner review/approval before implementation/deployment or live writer changes.
+
+See [the proposed cutover](docs/production-cutover-plan.md). Narration remains paused.

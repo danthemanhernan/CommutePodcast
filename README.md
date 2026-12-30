@@ -271,3 +271,5 @@ keeps the production feed unchanged. Normal checks do not make paid calls.
 
 The [AWS publish-only command](docs/cloud-publication.md) validates saved audio by default and
 publishes only to an explicitly selected acceptance destination with `--write`. It makes no speech call.
+
+Read [ECS versus Fargate](docs/ecs-fargate.md) and [the proposed production handoff](docs/production-cutover-plan.md). The latter is a review-only plan; production and spending remain unchanged.

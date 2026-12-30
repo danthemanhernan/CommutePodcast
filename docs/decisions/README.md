@@ -41,6 +41,8 @@ Do not create one for trivial formatting or easily reversible local refactors.
 
 | [0027](0027-bounded-cloud-publish-only.md) | Bounded cloud publication using saved audio | Accepted |
 
+| [0028](0028-proposed-single-writer-handoff.md) | Single-writer production handoff preserving identities | Proposed |
+
 ## Template
 
 ```markdown
